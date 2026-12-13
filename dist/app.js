@@ -1,0 +1,608 @@
+import {gridSTL} from './grid-stl.js';
+import {bindLanguage,english,t} from './language.js';
+import { draft } from './draft.js';
+const ranges = new Map();
+import { sections, fields, defaults, holeShapes, panelGroups, panelKeys,
+         maximumTrayHeight, validate } from './parameters.js';
+import { editProperty, resizeLayout, cellSettings, updateCell, newGrid, gridLayout, cellLabel, MAX_GRID_SIZE } from './grid.js';
+import { icon, fieldIcon } from './icons.js';
+import { makeSource } from './source.js';
+import { makeViewer } from './viewer.js';
+import { makeCanvasViewer } from './canvas-viewer.js';
+
+const byId = id => document.getElementById(id);
+const form = byId('parameters');
+const status = byId('status');
+const fit = byId('fit');
+const renderButton = byId('render');
+const exports = [...document.querySelectorAll('[data-export]')];
+const views = [...document.querySelectorAll('[data-view]')];
+const rowControl = byId('grid-rows');
+const colControl = byId('grid-columns');
+const filenames = { module: '01-modul.stl', tray: '02-vanicka.stl',
+                    pins: '03-ctyri-cepy.stl', scad: 'organizer.scad' };
+const partLabels = { module: 'modul', tray: 'vaničku', pins: 'čepy' };
+const numberFormat = () => new Intl.NumberFormat(english?'en-US':'cs-CZ',{maximumFractionDigits:2});
+let pretty = numberFormat();
+const readSettings = () => ({
+  ...Object.fromEntries(fields.map(([key]) => [key, form.elements[key].valueAsNumber])),
+  hole_shape: form.elements.hole_shape.value,
+  tray_hole_shape: form.elements.tray_hole_shape.value,
+  include_tray: form.elements.include_tray.checked,
+  ...Object.fromEntries(panelKeys.map(key => [key, form.elements[key].checked])),
+});
+
+let grid = newGrid();
+try {
+  const saved = JSON.parse(localStorage.getItem('vostinovy-grid-v1'));
+  if (saved && Number.isInteger(saved.rows) && Number.isInteger(saved.columns) &&
+      saved.rows >= 1 && saved.rows <= MAX_GRID_SIZE && saved.columns >= 1 &&
+      saved.columns <= MAX_GRID_SIZE) grid = { ...grid, ...saved };
+} catch { /* The configurator also works with storage disabled. */ }
+
+let selected = { row: 0, column: 0 };
+let view = grid.rows*grid.columns>1 ? 'grid' : 'assembly';
+let all = true;
+try {
+  const savedScope = localStorage.getItem('organizer-scope');
+  if (savedScope) all = savedScope === 'all';
+} catch {}
+let computing = false;
+let source, viewer, worker, pending, shown;
+let busy = false;
+let progressPrefix = '';
+const cache = new Map();
+
+function buildSettings(values) {
+  return Object.fromEntries(Object.entries(defaults).map(([key, fallback]) => [
+    key, Number.isNaN(values[key]) ? fallback : values[key],
+  ]));
+}
+const signature = values => JSON.stringify(buildSettings(values));
+function remember(values, parts) {
+  cache.set(signature(values), parts);
+  if (cache.size > 40) cache.delete(cache.keys().next().value);
+}
+const isSelected = cell => cell.row === selected.row && cell.column === selected.column;
+const isGrid = () => grid.rows > 1 || grid.columns > 1;
+
+function panelOptions(id) {
+  const [part, title, panels] = panelGroups.find(([name]) => name === id);
+  const control = document.createElement('fieldset');
+  control.className = 'wall-options advanced-only';
+  control.dataset.trayOnly = String(part === 'tray');
+  control.innerHTML = `<legend>${icon('side')} ${title}</legend><div class="checks">${panels.map(([key, label]) =>
+    `<label><input type="checkbox" name="${part}_${key}_solid">${label}</label>`).join('')}</div>`;
+  return control;
+}
+
+byId('layout-title').insertAdjacentHTML('afterbegin', icon('grid') + ' ');
+const basicFields = new Set(['module_width','module_depth','module_height',
+  'hex_across_flats','hex_web','tray_height','grip_radius']);
+function setMode(advanced) {
+  form.classList.toggle('simple', !advanced);
+  byId('simple').setAttribute('aria-pressed', !advanced);
+  byId('advanced').setAttribute('aria-pressed', advanced);
+  byId('mode-note').textContent = advanced
+    ? t('Navíc můžeš upravit jednotlivé stěny, vůle, vedení a čepy.')
+    : t('Rozměry, vzor a vanička. Pokročilé hodnoty zůstávají v platnosti.');
+  try { localStorage.setItem('organizer-mode',advanced?'advanced':'simple'); } catch {}
+}
+let advancedMode = false;
+try { advancedMode = localStorage.getItem('organizer-mode') === 'advanced'; } catch {}
+setMode(advancedMode);
+byId('simple').onclick = () => setMode(false);
+byId('advanced').onclick = () => setMode(true);
+const groupIcons = ['ruler', 'holes', 'tray', 'pins'];
+for (const [index, [title, open, rows]] of sections.entries()) {
+  const group = document.createElement('details');
+  group.open = open || index === 2;
+  if (index === 3) group.className = 'advanced-only';
+  const heading = document.createElement('summary');
+  heading.innerHTML = icon(groupIcons[index]) + title;
+  const list = document.createElement('div');
+  list.className = 'fields';
+  if (index === 2) {
+    const toggle = document.createElement('label');
+    toggle.className = 'include-tray';
+    toggle.innerHTML = `<input type="checkbox" name="include_tray">${icon('tray')} Přidat vaničku`;
+    list.append(toggle);
+  }
+  if (index === 1 || index === 2) {
+    const isTray = index === 2;
+    const picker = document.createElement('label');
+    picker.className = 'shape-picker';
+    if (isTray) { picker.dataset.trayOnly = 'true'; picker.classList.add('advanced-only'); }
+    picker.innerHTML = `<span class="field-label">${icon('holes')}<span>Tvar otvorů</span></span><select name="${isTray ? 'tray_hole_shape' : 'hole_shape'}"></select>`;
+    const select = picker.querySelector('select');
+    if (isTray) select.add(new Option('Stejný jako přihrádka', 'same'));
+    for (const [key, [label]] of Object.entries(holeShapes)) select.add(new Option(label, key));
+    list.append(picker);
+  }
+  for (const [key, label, value, min, max, step] of rows) {
+    const field = document.createElement('label');
+    const labelId = key === 'hex_across_flats' ? ' id="hole-size-label"' : '';
+    field.innerHTML = `<span class="field-label">${icon(fieldIcon(key))}<span${labelId}>${label}</span></span><span class="input"><input type="number" inputmode="decimal" name="${key}" value="${value}" min="${min}" max="${max}" step="${step}" required><span>mm</span></span>`;
+    if (index === 2) field.dataset.trayOnly = 'true';
+    if (key === 'tray_height') field.querySelector('input').setAttribute('aria-describedby', 'tray-height-limit');
+    const wrap = document.createElement('div');
+    wrap.className = basicFields.has(key) ? 'measure' : 'measure advanced-only';
+    if (index === 2) wrap.dataset.trayOnly = 'true';
+    const offset = key === 'tray_hole_size' ? 4.9 : key === 'tray_hole_web' ? .7 : 0;
+    const range = Object.assign(document.createElement('input'), {type:'range', min, max:max-offset, step});
+    range.dataset.key = key;
+    range.setAttribute('aria-label', label + ' v mm');
+    range.addEventListener('input', () => {
+      const n = range.valueAsNumber;
+      form.elements[key].value = n ? +(n+offset).toFixed(2) : 0;
+    });
+    ranges.set(key,{range,offset,max});
+    wrap.append(field,range);
+    list.append(wrap);
+  }
+  if (index === 1) list.append(panelOptions('module'));
+  if (index === 2) {
+    const hint = document.createElement('div');
+    hint.id = 'tray-height-limit';
+    hint.className = 'field-hint';
+    hint.dataset.trayOnly = 'true';
+    list.append(hint, panelOptions('tray'));
+  }
+  group.append(heading, list);
+  form.append(group);
+}
+
+for (const control of [rowControl, colControl])
+  for (let n = 1; n <= MAX_GRID_SIZE; n++) control.add(new Option(String(n), String(n)));
+rowControl.value = grid.rows;
+colControl.value = grid.columns;
+byId('reset').textContent = t('Obnovit vybranou buňku');
+
+function loadCell() {
+  const values = cellSettings(grid, selected.row, selected.column);
+  for (const [key, value] of Object.entries(values)) {
+    const field = form.elements[key];
+    if (typeof value === 'boolean') field.checked = value;
+    else field.value = value;
+  }
+}
+
+function persistCell(name) {
+  if (name) {
+    const values=readSettings();
+    if (all) editProperty(grid,name,values[name]);
+    else updateCell(grid, selected.row, selected.column, values);
+  }
+  try { localStorage.setItem('vostinovy-grid-v1', JSON.stringify(grid)); } catch {}
+}
+
+try {
+  viewer = makeViewer(byId('viewport'));
+} catch {
+  const host = byId('viewport');
+  try {
+    viewer = makeCanvasViewer(host);
+  } catch {
+    host.textContent = t('3D náhled tu není dostupný. Model můžeš stáhnout.');
+    byId('home-camera').disabled = true;
+  }
+}
+
+function refreshGrid(layout) {
+  const container = byId('grid-cells');
+  if (container.dataset.layout !== `${grid.rows}x${grid.columns}`) {
+    container.dataset.layout = `${grid.rows}x${grid.columns}`;
+    container.style.gridTemplateColumns = `repeat(${grid.columns}, minmax(0, 1fr))`;
+    container.replaceChildren(...layout.cells.map(cell => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.innerHTML = `<span>${cell.label}</span>${icon('tray')}`;
+      button.addEventListener('click', () => { setScope(false); selectCell(cell.row, cell.column); });
+      return button;
+    }));
+  }
+  layout.cells.forEach((cell, index) => {
+    const button = container.children[index];
+    button.setAttribute('aria-pressed', isSelected(cell));
+    button.setAttribute('aria-label', `${cell.label} ${cell.values.include_tray ? t('s vaničkou') : t('otevřená')}`);
+    button.toggleAttribute('data-invalid', !!validate(cell.values));
+    button.disabled = busy;
+    button.querySelector('svg').style.visibility = cell.values.include_tray ? 'visible' : 'hidden';
+  });
+  const dimensions = [layout.width, layout.depth, layout.height].map(n => pretty.format(n));
+  byId('grid-dimensions').textContent = `${dimensions.join(' × ')} mm${isGrid() ? (english?' overall':' celkem') : ''}`;
+  byId('grid-note').hidden = !isGrid() || all;
+  byId('all').setAttribute('aria-pressed',all);
+  byId('one').setAttribute('aria-pressed',!all);
+  byId('all').disabled = byId('one').disabled = busy;
+  byId('scope-note').textContent = all
+    ? t('Změní se jen upravená hodnota. Kliknutím na buňku ji upravíš samostatně.')
+    : t('Vyber buňku v mřížce. Ostatní sestavy si ponechají vlastní nastavení.');
+  byId('reset').textContent = all && isGrid() ? t('Obnovit všechny sestavy') : t('Obnovit vybranou buňku');
+  const base = layout.cells.find(isSelected).values;
+  for (const key of Object.keys(defaults)) {
+    const field = form.elements[key];
+    const mixed = all && layout.cells.some(c=>c.values[key]!==base[key]);
+    field.closest('label').classList.toggle('mixed',mixed);
+    if (field.type==='checkbox') field.indeterminate=mixed;
+  }
+  byId('cell-title').textContent = all ? (isGrid() ? (english?'All assemblies · values from ':'Všechny sestavy · hodnoty z ')+cellLabel(selected.row,selected.column) : t('Všechny sestavy')) : `${english?"Cell":"Buňka"} ${cellLabel(selected.row, selected.column)}`;
+}
+
+function syncViewButtons(values) {
+  for (const item of views) {
+    item.hidden = (item.dataset.view === 'grid' && !isGrid()) ||
+                  (item.dataset.view === 'tray' && !values.include_tray);
+    item.disabled = busy;
+    item.setAttribute('aria-pressed', item.dataset.view === view);
+  }
+  byId('tray-position-label').hidden = !(values.include_tray && (view === 'assembly' || view === 'grid'));
+}
+
+function update(message) {
+  const values = readSettings();
+  const issue = validate(values);
+  const layout = gridLayout(grid);
+  const gridIssue = layout.cells.find(cell => isSelected(cell) ? !!issue : !!validate(cell.values));
+  const cached = view === 'grid' ? layout.cells.every(cell => cache.has(signature(cell.values)))
+                              : cache.has(signature(values));
+  const dirty = !cached || shown?.key !== displayKey(layout, values);
+  for (const [key] of fields) form.elements[key].setAttribute('aria-invalid', issue?.[0] === key);
+  for (const field of form.elements) {
+    const trayOnly = field.closest('[data-tray-only="true"]');
+    field.disabled = busy || (!!trayOnly && !values.include_tray);
+  }
+  for (const node of form.querySelectorAll('[data-tray-only="true"]')) node.hidden = !values.include_tray;
+  byId('hole-size-label').textContent = t(holeShapes[values.hole_shape]?.[1] || 'Velikost otvoru');
+  const limit = maximumTrayHeight(values);
+  for (const [key,{range,offset,max}] of ranges) {
+    if (key === 'tray_height') range.max = Number.isFinite(limit) ? Math.min(max,Math.max(16,Math.floor(limit*10+.00001)/10)) : max;
+    const value = values[key];
+    if (Number.isFinite(value)) {
+      range.value = value ? +(value-offset).toFixed(2) : 0;
+      range.setAttribute('aria-valuetext', offset && !value ? t('Převzít z přihrádky') : pretty.format(value)+' mm');
+    }
+  }
+  byId('tray-height-limit').textContent = Number.isFinite(limit)
+    ? english ? `Max. height below pin corners is ${pretty.format(limit)} mm.` : `Max. výška kvůli rohům pro čepy: ${pretty.format(limit)} mm.` : '';
+  renderButton.disabled = busy || !source || !dirty || (view === 'grid' ? !!gridIssue : !!issue);
+  for (const button of exports) {
+    const kind = button.dataset.export;
+    button.hidden = (kind === 'grid' && !isGrid()) || (kind === 'tray' && !values.include_tray);
+    button.disabled = busy || !source || ((kind === 'grid' || kind === 'assembled') ? !!gridIssue : !!issue);
+  }
+  rowControl.disabled = colControl.disabled = byId('reset').disabled = busy;
+  byId('reset-all').disabled = busy;
+  const target = issue ? layout.cells.find(isSelected) : gridIssue;
+  const problem = issue || (target && validate(target.values));
+  const warning = problem && (isGrid() ? target.label+' · ' : '') + problem[1];
+  const jump = byId('jump');
+  jump.hidden = !warning;
+  jump.disabled = busy;
+  jump.textContent = warning ? warning + (english?' → Go to setting':' → Přejít k nastavení') : '';
+  jump.onclick = problem ? () => {
+    if (!isSelected(target)) {
+      setScope(false);
+      selectCell(target.row,target.column);
+    }
+    const field = form.elements[problem[0]];
+    if (form.classList.contains('simple') && field.closest('.advanced-only')) setMode(true);
+    field.closest('details').open = true;
+    field.focus({preventScroll:true});
+    field.scrollIntoView({block:'center',behavior:'instant'});
+  } : null;
+  const loading = !warning && (computing || !source || busy);
+  byId('live').classList.toggle('loading',loading);
+  byId('live').textContent = warning ? '' : (loading ? (!source ? 'Načítám…' : busy ? 'Připravuji soubory…' : 'Dopočítávám…') : dirty ? 'Rychlý náhled' : '');
+  status.textContent = message || warning ||
+    (!source ? t('Načítám model…') : dirty ? (held.size ? t('Po uvolnění dopočítám přesný model.') : t('Počítám přesný model…')) : t('Náhled odpovídá aktuálním rozměrům.'));
+  status.classList.toggle('warning', !!warning);
+  const exceeds = layout.cells.some(({ values: v }) => [v.module_width, v.module_depth, v.module_height].some(n => n > 180));
+  fit.textContent = issue ? '' : exceeds ? 'Některý modul přesahuje tiskový prostor A1 mini (180 × 180 × 180 mm).'
+    : t('Jednotlivé moduly se rozměrově vejdou na A1 mini.');
+  fit.classList.toggle('warning', exceeds);
+  refreshGrid(layout);
+  syncViewButtons(values);
+}
+
+function displayKey(layout, values) {
+  return view === 'grid' ? layout.cells.map(cell => signature(cell.values)).join('|') : signature(values);
+}
+
+function show(shouldFrame = false) {
+  const values = readSettings();
+  const layout = gridLayout(grid);
+  if (validate(values) || (view === 'grid' && layout.cells.some(c=>validate(c.values)))) return;
+  const drafts = new Map();
+  function partsFor(v) {
+    const key = signature(v);
+    if (cache.has(key)) return cache.get(key);
+    if (!drafts.has(key)) drafts.set(key, {
+      module: view !== 'tray' && draft(v),
+      tray: v.include_tray && view !== 'module' && draft(v,true)
+    });
+    return drafts.get(key);
+  }
+  const entries = view === 'grid'
+    ? layout.cells.map(cell => ({ ...cell, active: all || isSelected(cell), parts: partsFor(cell.values) }))
+    : [{ values, parts: partsFor(values) }];
+  const { module_width, module_depth, module_height, panel_thickness,
+          tray_side_clearance, tray_back_clearance, tray_height } = values;
+  const dims = view === 'grid' ? [layout.width, layout.depth, layout.height] : view === 'tray'
+    ? [module_width - 2 * (panel_thickness + tray_side_clearance),
+       module_depth - panel_thickness - tray_back_clearance, tray_height]
+    : [module_width, module_depth, module_height];
+  byId('dimensions').textContent = `${dims.map(n => pretty.format(n)).join(' × ')} mm`;
+  viewer?.show(entries, view, shouldFrame, byId('tray-position').valueAsNumber / 100);
+  shown = { key: displayKey(layout, values) };
+}
+
+function download(filename, data, mime) {
+  const url = URL.createObjectURL(new Blob([data], { type: mime }));
+  const anchor = Object.assign(document.createElement('a'), { href: url, download: filename });
+  document.body.append(anchor);
+  anchor.click();
+  anchor.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 30000);
+}
+
+function requestParts(values) {
+  if (!worker) {
+    worker = new Worker(new URL('./worker.js', import.meta.url), { type: 'module' });
+    worker.onmessage = ({ data }) => {
+      if (data.progress) busy && update(english ? `${progressPrefix}Rendering ${data.progress}…` : `${progressPrefix}Počítám ${partLabels[data.progress]}…`);
+      else if (data.error) pending.reject(new Error(english ? 'Model generation failed. Check dimensions and try again.' : data.error));
+      else pending.resolve(data.parts);
+    };
+    worker.onerror = () => {
+      worker.terminate();
+      worker = undefined;
+      pending.reject(new Error(t('Výpočetní modul se nepodařilo načíst.')));
+    };
+  }
+  return new Promise((resolve, reject) => {
+    pending = { resolve, reject };
+    worker.postMessage({ source, values: buildSettings(values) });
+  });
+}
+
+async function ensureParts(values) {
+  const key = signature(values);
+  if (cache.has(key)) return cache.get(key);
+  if (key === signature(defaults)) {
+    try {
+      const [module, tray, pins] = await Promise.all(
+        [filenames.module, filenames.tray, filenames.pins].map(fetchFile));
+      const parts = { module, tray, pins };
+      remember(values, parts);
+      return parts;
+    } catch { /* Regenerate if the prebuilt files are unavailable. */ }
+  }
+  const parts = await requestParts(values);
+  remember(values, parts);
+  return parts;
+}
+
+let timer, frame, revision = 0, background = Promise.resolve();
+const held = new Set();
+form.addEventListener('pointerdown', event => {
+  if (!event.target.matches('input[type=range]') || event.button !== 0) return;
+  computing = false;
+  held.add(event.pointerId);
+  update();
+  ++revision;
+  clearTimeout(timer);
+});
+function release(event) {
+  if (held.delete(event.pointerId) && !held.size && !busy) refresh(false, 0);
+}
+for (const name of ['pointerup','pointercancel','lostpointercapture'])
+  window.addEventListener(name, release, true);
+window.addEventListener('blur', () => {
+  if (!held.size) return;
+  held.clear();
+  if (!busy) refresh(false, 0);
+});
+function refresh(reframe = false, delay = 350) {
+  computing = false;
+  const ticket = ++revision;
+  clearTimeout(timer);
+  cancelAnimationFrame(frame);
+  update();
+  frame = requestAnimationFrame(() => show(reframe || !shown));
+  if (held.size || renderButton.disabled) return;
+  timer = setTimeout(() => {
+    computing = true;
+    update();
+    background = background.then(async () => {
+      if (ticket !== revision) return;
+      const cells = view === 'grid' ? gridLayout(grid).cells : [{ values: readSettings() }];
+      for (const cell of cells) {
+        await ensureParts(cell.values);
+        if (ticket !== revision) return;
+      }
+      computing = false;
+      show();
+      update();
+    }).catch(error => {
+      if (ticket === revision) {
+        computing = false;
+        update(error.message);
+        renderButton.hidden = false;
+      }
+    });
+  }, delay);
+  renderButton.hidden = true;
+}
+
+async function run(action, fullGrid = false) {
+  if (busy || !source || validate(readSettings())) return;
+  if (fullGrid) {
+    const invalid = gridLayout(grid).cells.find(cell => validate(cell.values));
+    if (invalid) {
+      update(`${invalid.label}: ${validate(invalid.values)[1]}`);
+      return;
+    }
+  }
+  computing = false;
+  busy = true;
+  ++revision;
+  clearTimeout(timer);
+  update(t('Připravuji výpočet…'));
+  let error;
+  try {
+    await background;
+    await action();
+  } catch (caught) {
+    error = caught.message || t('Přepočet se nezdařil.');
+  } finally {
+    busy = false;
+    progressPrefix = '';
+    if (!error) refresh(); else update(error);
+    if (error) status.classList.add('warning');
+  }
+}
+
+function selectCell(row, column) {
+  if (busy) return;
+  selected = { row, column };
+  loadCell();
+  if (view === 'tray' && !readSettings().include_tray) view = 'assembly';
+
+  refresh(true);
+}
+
+function resizeGrid() {
+  resizeLayout(grid,Number(rowControl.value),Number(colControl.value),
+    all ? cellSettings(grid,selected.row,selected.column) : null);
+  view = isGrid() ? 'grid' : 'assembly';
+  persistCell();
+  selectCell(Math.min(selected.row, grid.rows - 1), Math.min(selected.column, grid.columns - 1));
+}
+
+async function exportGrid() {
+  const { strToU8, zipSync } = await import('./vendor/fflate.js');
+  const layout = gridLayout(grid);
+  const files = {};
+  const memo = [t('Mřížka voštinového organizéru'), t('Řada 1 je nahoře. Sloupec A je vlevo. Každý STL tiskni samostatně.'), ''];
+  let pins;
+  for (const cell of layout.cells) {
+    progressPrefix = `${cell.label}: `;
+    const parts = await ensureParts(cell.values);
+    files[`${cell.label}-${english?'module':'modul'}.stl`] = new Uint8Array(parts.module);
+    if (parts.tray) files[`${cell.label}-${english?'tray':'vanicka'}.stl`] = new Uint8Array(parts.tray);
+    pins ??= parts.pins;
+    const { module_width: w, module_depth: d, module_height: h } = cell.values;
+    memo.push(`${cell.label}: ${w} × ${d} × ${h} mm, ${parts.tray ? t('s vaničkou') : t('otevřená buňka')}`);
+  }
+  if (grid.rows > 1) {
+    files[english?'four-pins.stl':'ctyri-cepy.stl'] = new Uint8Array(pins);
+    memo.push('', english ? `Print the four-pin set ${(grid.rows-1)*grid.columns}×.` : `Sadu čtyř čepů vytiskni ${(grid.rows - 1) * grid.columns}×.`);
+  }
+  files[english?'layout.txt':'rozlozeni.txt'] = strToU8(memo.join('\n') + '\n');
+  download(english?'Honeycomb-organizer-grid.zip':'Vostinovy-organizer-mrizka.zip', zipSync(files, { level: 1 }), 'application/zip');
+}
+
+function setScope(value) {
+  all = value;
+  try { localStorage.setItem('organizer-scope',all?'all':'one'); } catch {}
+}
+for (const id of ['all','one']) byId(id).addEventListener('click',()=>{
+  setScope(id==='all');
+  if (isGrid()) view='grid';
+  refresh(true);
+});
+loadCell();
+form.addEventListener('input', event => {
+  persistCell(event.target.name || event.target.dataset.key);
+  if (view === 'tray' && !readSettings().include_tray) view = 'assembly';
+  refresh();
+});
+form.addEventListener('submit', event => {
+  event.preventDefault();
+  if (!renderButton.disabled) refresh();
+});
+rowControl.addEventListener('change', resizeGrid);
+colControl.addEventListener('change', resizeGrid);
+const confirmReset = byId('reset-confirm');
+byId('reset-all').onclick = () => confirmReset.showModal();
+byId('cancel-reset').onclick = () => confirmReset.close();
+byId('confirm-reset').onclick = () => {
+  confirmReset.close();
+  grid = newGrid();
+  selected = {row:0,column:0};
+  rowControl.value = grid.rows;
+  colControl.value = grid.columns;
+  view = 'grid';
+  setScope(true);
+  setMode(false);
+  byId('tray-position').value = byId('tray-position').defaultValue;
+  form.querySelectorAll('details').forEach((group,i)=>group.open=sections[i][1] || i===2);
+  loadCell();
+  persistCell();
+  refresh(true);
+  window.scrollTo(0,0);
+};
+byId('reset').addEventListener('click', () => {
+  const cell = cellSettings(grid, selected.row, selected.column);
+  const reset = isGrid() ? { ...cell, ...defaults, module_width: cell.module_width, module_height: cell.module_height,
+    module_depth: cell.module_depth, corner_width: cell.corner_width, socket_depth: cell.socket_depth,
+    pin_diameter: cell.pin_diameter, pin_hole_diameter: cell.pin_hole_diameter, pin_length: cell.pin_length } : defaults;
+  if (all) {
+    for (const {row,column} of gridLayout(grid).cells) updateCell(grid,row,column,defaults);
+  } else updateCell(grid, selected.row, selected.column, reset);
+  loadCell();
+  persistCell();
+  refresh(true);
+});
+byId('home-camera').addEventListener('click', () => viewer?.home());
+let sliderFrame;
+byId('tray-position').addEventListener('input', () => {
+  if (!sliderFrame) sliderFrame = requestAnimationFrame(() => { sliderFrame = undefined; show(); });
+});
+renderButton.addEventListener('click', () => refresh());
+for (const button of views) button.addEventListener('click', () => {
+  view = button.dataset.view;
+  refresh(true);
+});
+for (const button of exports) button.addEventListener('click', () => {
+  const key = button.dataset.export;
+  run(async () => {
+    if (key === 'assembled') {
+      const entries=gridLayout(grid).cells;
+      for(const cell of entries){
+        progressPrefix=cell.label+' · ';
+        cell.parts=await ensureParts(cell.values);
+      }
+      download(english?'assembled-grid.stl':'sestavena-mrizka.stl',gridSTL(entries),'model/stl');
+    } else if (key === 'grid') await exportGrid();
+    else if (key === 'scad') download(filenames.scad, makeSource(source, buildSettings(readSettings())), 'text/plain');
+    else {
+      const parts = await ensureParts(readSettings());
+      download(english ? key+".stl" : filenames[key], parts[key], 'model/stl');
+      if (view !== 'grid') show(true);
+    }
+  }, key === 'grid' || key === 'assembled');
+});
+
+async function fetchFile(name) {
+  const response = await fetch(new URL(`./${name}`, import.meta.url));
+  if (!response.ok) throw new Error(english ? `Could not load ${name}.` : `Nepodařilo se načíst ${name}.`);
+  return name.endsWith('.scad') ? response.text() : response.arrayBuffer();
+}
+
+bindLanguage(()=>{
+  pretty=numberFormat();
+  setMode(!form.classList.contains('simple'));
+  update();
+  show();
+});
+setMode(!form.classList.contains('simple'));
+refresh(true);
+try {
+  source = await fetchFile(filenames.scad);
+  refresh(true, 0);
+} catch (error) {
+  update(error.message);
+  status.classList.add('warning');
+}

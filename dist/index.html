@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="cs">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Uprav rozměry voštinového organizéru a stáhni jednotlivé díly jako STL.">
+  <title>Voštinový organizér</title>
+  <link rel="stylesheet" href="./style.css">
+  <script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
+</head>
+<body>
+  <header class="top">
+    <div><h1>Voštinový organizér</h1><p>Uprav model a stáhni jednotlivé díly pro 3D tisk.</p></div>
+    <div class="resets"><div class="languages" role="group" aria-label="Čeština / English"><button lang="cs" data-lang="cs" title="Čeština"><span aria-hidden="true">🇨🇿</span> CZ</button><button lang="en" data-lang="en" title="English"><span aria-hidden="true">🇬🇧</span> ENG</button></div><button id="reset" type="button" class="quiet">Výchozí rozměry</button>
+    <button id="reset-all" type="button">Obnovit vše</button></div>
+  </header>
+  <dialog id="reset-confirm" aria-labelledby="confirm-title">
+    <h2 id="confirm-title">Obnovit celý organizér?</h2>
+    <p>Vrátíš se k výchozí mřížce 2 × 2 v režimu „Všechny sestavy“. Všechny uložené úpravy buněk v tomto prohlížeči se smažou.</p>
+    <div class="resets"><button id="cancel-reset" autofocus>Zrušit</button><button id="confirm-reset" class="primary">Ano, obnovit vše</button></div>
+  </dialog>
+  <main>
+    <aside class="settings">
+      <section class="layout" aria-labelledby="mode-title">
+        <h2 id="mode-title">Nastavení</h2>
+        <div class="scope" role="group" aria-labelledby="mode-title">
+          <button type="button" id="simple" aria-pressed="true">Jednoduché</button>
+          <button type="button" id="advanced" aria-pressed="false">Pokročilé</button>
+        </div>
+        <p id="mode-note" class="grid-dimensions"></p>
+      </section>
+      <section class="layout" aria-labelledby="layout-title">
+        <h2 id="scope-title">Co chceš upravovat?</h2>
+        <div class="scope" role="group" aria-labelledby="scope-title">
+          <button type="button" id="all">Všechny sestavy</button>
+          <button type="button" id="one">Vybranou buňku</button>
+        </div>
+        <p id="scope-note" class="grid-dimensions"></p>
+        <h2 id="layout-title">Rozložení</h2>
+        <div class="layout-controls">
+          <label><span>Sloupce</span><select id="grid-columns" aria-label="Sloupce"></select></label>
+          <label><span>Řady</span><select id="grid-rows" aria-label="Řady"></select></label>
+        </div>
+        <div id="grid-cells" class="grid-cells" aria-label="Buňky mřížky"></div>
+        <p id="grid-dimensions" class="grid-dimensions"></p>
+        <p id="grid-note" class="grid-dimensions" hidden>Šířka platí pro sloupec, výška pro řadu. Hloubku a čepy sdílejí všechny buňky.</p>
+      </section>
+      <form id="parameters" novalidate aria-label="Parametry modelu">
+        <h2 id="cell-title">Buňka A1</h2>
+      </form>
+    </aside>
+    <section class="workspace" aria-label="Náhled a stažení">
+      <div class="preview">
+        <div class="toolbar">
+          <div class="views" aria-label="Zobrazený díl">
+            <button type="button" data-view="assembly" aria-pressed="true">Sestava</button>
+            <button type="button" data-view="module" aria-pressed="false">Modul</button>
+            <button type="button" data-view="tray" aria-pressed="false">Vanička</button>
+            <button type="button" data-view="grid" aria-pressed="false" hidden>Celá mřížka</button>
+          </div>
+          <button type="button" id="home-camera" class="quiet">Srovnat pohled</button>
+        </div>
+        <div id="viewport" tabindex="0" aria-label="Otočný 3D náhled STL"></div>
+        <div id="live" role="status"></div><button id="jump" type="button" hidden></button><div class="preview-footer"><span id="dimensions"></span>
+          <label id="tray-position-label" class="position-label">Vysunutí vaničky
+            <input id="tray-position" type="range" min="0" max="70" value="35" aria-label="Vysunutí vaničky v procentech">
+          </label><span>Tažením otočíš · kolečkem nebo gestem přiblížíš</span></div>
+      </div>
+      <div class="actions">
+        <div class="state"><span id="status" role="status" aria-live="polite">Načítám model…</span><span id="fit"></span></div>
+        <button id="render" hidden type="button" class="primary" disabled>Zkusit znovu</button>
+      </div>
+      <section class="downloads" aria-label="Tiskové soubory">
+        <h2>Stáhnout pro tisk</h2>
+        <div class="downloads-list">
+          <button data-export="module" type="button" disabled>Modul <span>STL</span></button>
+          <button data-export="tray" type="button" disabled>Vanička <span>STL</span></button>
+          <button data-export="pins" type="button" disabled>Čtyři čepy <span>STL</span></button>
+          <button data-export="scad" type="button" disabled>Zdroj <span>OpenSCAD</span></button>
+          <button data-export="assembled" type="button" disabled>Celá mřížka <span>STL</span></button>
+          <button data-export="grid" type="button" disabled hidden>Celá mřížka <span>ZIP</span></button>
+        </div>
+        <p class="grid-dimensions">STL celé mřížky obsahuje sestavené díly včetně zasunutých vaniček. Pro samostatný tisk použij ZIP nebo jednotlivé díly.</p>
+      </section>
+    </section>
+  </main>
+  <footer><a href="./vendor/licenses.txt">Použité knihovny</a></footer>
+  <script type="module" src="./app.js"></script>
+</body>
+</html>
