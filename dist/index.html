@@ -11,7 +11,26 @@
 <body>
   <header class="top">
     <div><h1>Voštinový organizér</h1><p>Uprav model a stáhni jednotlivé díly pro 3D tisk.</p></div>
-    <div class="resets"><div class="languages" role="group" aria-label="Čeština / English"><button lang="cs" data-lang="cs" title="Čeština"><span aria-hidden="true">🇨🇿</span> CZ</button><button lang="en" data-lang="en" title="English"><span aria-hidden="true">🇬🇧</span> ENG</button></div><button id="reset" type="button" class="quiet">Výchozí rozměry</button>
+    <div class="resets">
+      <div class="languages" role="group" aria-label="Čeština / English">
+        <button type="button" lang="cs" data-lang="cs" title="Čeština" aria-label="Čeština">
+          <svg viewBox="0 0 30 20" aria-hidden="true" focusable="false">
+            <path fill="#fff" d="M0 0h30v10H0z"/>
+            <path fill="#d7141a" d="M0 10h30v10H0z"/>
+            <path fill="#11457e" d="M0 0l15 10L0 20z"/>
+          </svg>
+        </button>
+        <button type="button" lang="en" data-lang="en" title="English" aria-label="English">
+          <svg viewBox="0 0 60 30" aria-hidden="true" focusable="false">
+            <path fill="#012169" d="M0 0h60v30H0z"/>
+            <path stroke="#fff" stroke-width="6" d="m0 0 60 30M60 0 0 30"/>
+            <path fill="#c8102e" d="M0 0h5l25 12v3zM60 0v2L34 15h-4zM60 30h-5L30 18v-3zM0 30v-2l26-13h4z"/>
+            <path stroke="#fff" stroke-width="10" d="M30 0v30M0 15h60"/>
+            <path stroke="#c8102e" stroke-width="6" d="M30 0v30M0 15h60"/>
+          </svg>
+        </button>
+      </div>
+      <button id="reset" type="button" class="quiet">Výchozí rozměry</button>
     <button id="reset-all" type="button">Obnovit vše</button></div>
   </header>
   <dialog id="reset-confirm" aria-labelledby="confirm-title">

@@ -7,6 +7,7 @@
 - Move exports to the preview toolbar and explain each format on hover or focus.
 - Reorder the preview controls and separate split and merge from cell selection.
 - Disable reset buttons when there are no applicable changes.
+- Use flag icons for Czech and English.
 
 ## 0.0.3
 
