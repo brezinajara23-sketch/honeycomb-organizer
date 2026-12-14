@@ -744,6 +744,9 @@ async function fetchFile(name) {
   return name.endsWith('.scad') ? response.text() : response.arrayBuffer();
 }
 
+for(const button of document.querySelectorAll('.edit-toolbar [data-icon]'))
+  button.insertAdjacentHTML('afterbegin',icon(button.dataset.icon));
+
 bindLanguage(()=>{
   pretty=numberFormat();
   setMode(!form.classList.contains('simple'));

@@ -1,4 +1,8 @@
 const labels = {
+  "Nastavení úprav": "Editing controls",
+  "Upravit": "Edit",
+  "Všechny buňky": "All cells",
+  "Jednu buňku": "One cell",
   "Sestavená mřížka": "Full grid assembled",
   "Vybraná buňka": "Selected Cell",
   "Vybraná vanička": "Selected Tray",

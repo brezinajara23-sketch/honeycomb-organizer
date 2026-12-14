@@ -1,6 +1,10 @@
 # Changelog
 
 
+## 0.0.6
+
+- Move settings and edit scope into a top toolbar with icons and labels.
+
 ## 0.0.4
 
 - Double-click a cell for a focused view with a back button.

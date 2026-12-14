@@ -38,23 +38,27 @@
     <p>Vrátíš se k výchozí mřížce 2 × 2 v režimu „Všechny sestavy“. Všechny uložené úpravy buněk v tomto prohlížeči se smažou.</p>
     <div class="resets"><button id="cancel-reset" autofocus>Zrušit</button><button id="confirm-reset" class="primary">Ano, obnovit vše</button></div>
   </dialog>
+  <section class="edit-toolbar" aria-label="Nastavení úprav">
+    <div class="edit-toolbar-group" role="group" aria-labelledby="mode-title" aria-describedby="mode-note">
+      <span class="edit-toolbar-label" id="mode-title">Nastavení</span>
+      <div class="edit-toolbar-options">
+        <button type="button" id="simple" aria-pressed="true" data-icon="check">Jednoduché</button>
+        <button type="button" id="advanced" aria-pressed="false" data-icon="sliders">Pokročilé</button>
+      </div>
+      <p id="mode-note" class="visually-hidden"></p>
+    </div>
+    <div class="edit-toolbar-group" role="group" aria-labelledby="scope-title" aria-describedby="scope-note">
+      <span class="edit-toolbar-label" id="scope-title">Upravit</span>
+      <div class="edit-toolbar-options">
+        <button type="button" id="all" aria-pressed="true" data-icon="grid">Všechny buňky</button>
+        <button type="button" id="one" aria-pressed="false" data-icon="cell">Jednu buňku</button>
+      </div>
+      <p id="scope-note" class="visually-hidden"></p>
+    </div>
+  </section>
   <main>
     <aside class="settings">
-      <section class="layout" aria-labelledby="mode-title">
-        <h2 id="mode-title">Nastavení</h2>
-        <div class="scope" role="group" aria-labelledby="mode-title">
-          <button type="button" id="simple" aria-pressed="true">Jednoduché</button>
-          <button type="button" id="advanced" aria-pressed="false">Pokročilé</button>
-        </div>
-        <p id="mode-note" class="grid-dimensions"></p>
-      </section>
       <section class="layout" aria-labelledby="layout-title">
-        <h2 id="scope-title">Co chceš upravovat?</h2>
-        <div class="scope" role="group" aria-labelledby="scope-title">
-          <button type="button" id="all">Všechny sestavy</button>
-          <button type="button" id="one">Vybranou buňku</button>
-        </div>
-        <p id="scope-note" class="grid-dimensions"></p>
         <h2 id="layout-title">Rozložení</h2>
         <div class="layout-controls">
           <label><span>Sloupce</span><select id="grid-columns" aria-label="Sloupce"></select></label>

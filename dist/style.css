@@ -7,7 +7,7 @@
 }
 * { box-sizing: border-box; }
 body { margin: 0 auto; max-width: 1440px; padding: 2rem clamp(1rem, 3.5vw, 3.25rem); }
-.top { display: flex; justify-content: space-between; align-items: center; gap: 1rem; margin-bottom: 1.65rem; }
+.top { display: flex; justify-content: space-between; align-items: center; gap: 1rem; margin-bottom: 1rem; }
 h1 { margin: 0; font-size: clamp(1.7rem, 3.4vw, 2.6rem); letter-spacing: -.045em; line-height: 1.15; }
 p { margin: .4rem 0 0; color: var(--muted); }
 main { display: grid; grid-template-columns: minmax(18rem, .68fr) minmax(0, 1.55fr); gap: 1rem; align-items: start; }
@@ -118,9 +118,6 @@ label > .field-label .icon { color: #8db4b3; }
   html { scroll-padding-top:calc(27dvh + 8rem) }
   #live:not(:empty) { top:3rem }
 }
-.scope {display:grid;grid-template-columns:1fr 1fr;gap:.35rem}
-.scope button {padding:.35rem .15rem;font-size:.81rem}
-#scope-note {margin-bottom:1rem}
 .mixed::after {content:"Různé";font-size:.72rem;color:#f7ce97}
 #live.loading:not(:empty) {display:flex;align-items:center;gap:.5rem;color:var(--accent);border:1px solid #41605f}
 #live.loading::before {content:"";width:.85rem;height:.85rem;border:2px solid #426666;border-top-color:var(--accent);border-radius:50%;animation:spin .75s linear infinite}
@@ -171,3 +168,28 @@ html[lang=en] .mixed::after {content:"Mixed"}
 .topology h3 {font-size:.86rem;margin:0 0 .45rem}
 .languages button {display:grid;place-items:center;min-width:2.55rem}
 .languages svg {display:block;width:1.55rem;height:1.08rem;pointer-events:none}
+
+.visually-hidden {
+  position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap
+}
+.edit-toolbar {
+  display:flex; flex-wrap:wrap; align-items:center; gap:.6rem 1rem;
+  margin-bottom:.85rem; padding:.45rem .65rem;
+  background:var(--panel); border:1px solid var(--line); border-radius:.7rem;
+}
+.edit-toolbar-group {display:flex;align-items:center;gap:.55rem;min-width:0}
+.edit-toolbar-group + .edit-toolbar-group {border-inline-start:1px solid var(--line);padding-inline-start:1rem}
+.edit-toolbar-label {font-size:.77rem;color:var(--muted);font-weight:650}
+.edit-toolbar-options {display:flex;gap:.22rem}
+.edit-toolbar-options button {
+  display:inline-flex;align-items:center;justify-content:center;gap:.28rem;
+  padding:.28rem .58rem;font-size:.81rem;min-height:2.05rem;background:none;
+}
+.edit-toolbar-options .icon {width:1rem;height:1rem}
+@media (max-width:640px) {
+  .edit-toolbar {display:grid;gap:.3rem}
+  .edit-toolbar-group {display:grid;grid-template-columns:4.15rem minmax(0,1fr);gap:.25rem}
+  .edit-toolbar-group + .edit-toolbar-group {border-inline-start:0;padding-inline-start:0}
+  .edit-toolbar-options {display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+  .edit-toolbar-options button {padding:.34rem .18rem;min-height:2.45rem;font-size:.76rem}
+}
