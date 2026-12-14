@@ -144,3 +144,6 @@ form.simple .measure:has([name="module_height"]) { grid-column:1 / -1 }
 .languages button {font-size:.8rem;padding:.3rem .6rem;font-weight:650}
 html[lang=en] .mixed::after {content:"Mixed"}
 @media(max-width:720px){.top .resets {justify-content:flex-start}.top .resets button{padding:.3rem .45rem}}
+
+.topology-actions {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.3rem;margin-top:.55rem}
+.topology-actions button {padding:.2rem;font-size:.78rem}

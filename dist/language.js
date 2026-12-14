@@ -1,4 +1,8 @@
 const labels = {
+  "Rozdělit vedle sebe": "Split side by side",
+  "Rozdělit nad sebe": "Split vertically",
+  "Sloučit doprava": "Merge right",
+  "Sloučit dolů": "Merge down",
   "STL celé mřížky obsahuje sestavené díly včetně zasunutých vaniček. Pro samostatný tisk použij ZIP nebo jednotlivé díly.": "The grid STL contains the assembled parts with trays fully inserted. For separate prints, use the ZIP or individual files.",
   "Voštinový organizér": "Honeycomb Organizer",
   "Uprav model a stáhni jednotlivé díly pro 3D tisk.": "Customize your organizer and download individual parts for 3D printing.",

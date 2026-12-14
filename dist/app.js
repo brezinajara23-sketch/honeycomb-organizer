@@ -4,7 +4,7 @@ import { draft } from './draft.js';
 const ranges = new Map();
 import { sections, fields, defaults, holeShapes, panelGroups, panelKeys,
          maximumTrayHeight, validate } from './parameters.js';
-import { editProperty, resizeLayout, cellSettings, updateCell, newGrid, gridLayout, cellLabel, MAX_GRID_SIZE } from './grid.js';
+import { changeTopology, joinedCorners, editProperty, resizeLayout, cellSettings, updateCell, newGrid, gridLayout, cellLabel, MAX_GRID_SIZE } from './grid.js';
 import { icon, fieldIcon } from './icons.js';
 import { makeSource } from './source.js';
 import { makeViewer } from './viewer.js';
@@ -170,7 +170,7 @@ function loadCell() {
 function persistCell(name) {
   if (name) {
     const values=readSettings();
-    if (all) editProperty(grid,name,values[name]);
+    if (all) editProperty(grid,name,values[name],selected);
     else updateCell(grid, selected.row, selected.column, values);
   }
   try { localStorage.setItem('vostinovy-grid-v1', JSON.stringify(grid)); } catch {}
@@ -190,12 +190,14 @@ try {
 
 function refreshGrid(layout) {
   const container = byId('grid-cells');
-  if (container.dataset.layout !== `${grid.rows}x${grid.columns}`) {
-    container.dataset.layout = `${grid.rows}x${grid.columns}`;
+  const topology = `${grid.rows}x${grid.columns}|`+layout.cells.map(c=>[c.label,c.rows,c.columns].join(',')).join('|');
+  if (container.dataset.layout !== topology) {
+    container.dataset.layout = topology;
     container.style.gridTemplateColumns = `repeat(${grid.columns}, minmax(0, 1fr))`;
     container.replaceChildren(...layout.cells.map(cell => {
       const button = document.createElement('button');
       button.type = 'button';
+      button.style.gridArea = `${cell.row+1} / ${cell.column+1} / span ${cell.rows} / span ${cell.columns}`;
       button.innerHTML = `<span>${cell.label}</span>${icon('tray')}`;
       button.addEventListener('click', () => { setScope(false); selectCell(cell.row, cell.column); });
       return button;
@@ -209,6 +211,13 @@ function refreshGrid(layout) {
     button.disabled = busy;
     button.querySelector('svg').style.visibility = cell.values.include_tray ? 'visible' : 'hidden';
   });
+  const custom = Object.keys(grid.spans??{}).length>0;
+  rowControl.disabled = colControl.disabled = busy || custom;
+  byId('topology-note').textContent = custom
+    ? (english ? 'Split spanning cells before changing row or column counts.' : 'Před změnou počtu řádků nebo sloupců rozděl buňky přes více polí.')
+    : (english ? 'Select a cell to split it or merge it with a neighbor.' : 'Vyber buňku, kterou chceš rozdělit nebo sloučit se sousední.');
+  for(const button of document.querySelectorAll('[data-topology]'))
+    button.disabled=busy || all || !changeTopology(grid,selected,button.dataset.topology);
   const dimensions = [layout.width, layout.depth, layout.height].map(n => pretty.format(n));
   byId('grid-dimensions').textContent = `${dimensions.join(' × ')} mm${isGrid() ? (english?' overall':' celkem') : ''}`;
   byId('grid-note').hidden = !isGrid() || all;
@@ -306,7 +315,7 @@ function update(message) {
 }
 
 function displayKey(layout, values) {
-  return view === 'grid' ? layout.cells.map(cell => signature(cell.values)).join('|') : signature(values);
+  return view === 'grid' ? layout.cells.map(cell => [cell.x,cell.z,signature(cell.values)].join(':')).join('|') : signature(values);
 }
 
 function show(shouldFrame = false) {
@@ -472,6 +481,19 @@ function selectCell(row, column) {
   refresh(true);
 }
 
+for(const button of document.querySelectorAll('[data-topology]'))
+  button.addEventListener('click',()=>{
+    if(busy || all) return;
+    const next=changeTopology(grid,selected,button.dataset.topology);
+    if(!next) return;
+    grid=next;
+    rowControl.value=grid.rows;
+    colControl.value=grid.columns;
+    view='grid';
+    persistCell();
+    selectCell(selected.row,selected.column);
+  });
+
 function resizeGrid() {
   resizeLayout(grid,Number(rowControl.value),Number(colControl.value),
     all ? cellSettings(grid,selected.row,selected.column) : null);
@@ -495,9 +517,10 @@ async function exportGrid() {
     const { module_width: w, module_depth: d, module_height: h } = cell.values;
     memo.push(`${cell.label}: ${w} × ${d} × ${h} mm, ${parts.tray ? t('s vaničkou') : t('otevřená buňka')}`);
   }
-  if (grid.rows > 1) {
+  const pairs=layout.cells.reduce((sum,c)=>sum+joinedCorners(c,layout.cells).filter(Boolean).length,0);
+  if (pairs) {
     files[english?'four-pins.stl':'ctyri-cepy.stl'] = new Uint8Array(pins);
-    memo.push('', english ? `Print the four-pin set ${(grid.rows-1)*grid.columns}×.` : `Sadu čtyř čepů vytiskni ${(grid.rows - 1) * grid.columns}×.`);
+    memo.push('', english ? `Print the four-pin set ${Math.ceil(pairs/2)}×.` : `Sadu čtyř čepů vytiskni ${Math.ceil(pairs/2)}×.`);
   }
   files[english?'layout.txt':'rozlozeni.txt'] = strToU8(memo.join('\n') + '\n');
   download(english?'Honeycomb-organizer-grid.zip':'Vostinovy-organizer-mrizka.zip', zipSync(files, { level: 1 }), 'application/zip');
@@ -549,7 +572,9 @@ byId('reset').addEventListener('click', () => {
     module_depth: cell.module_depth, corner_width: cell.corner_width, socket_depth: cell.socket_depth,
     pin_diameter: cell.pin_diameter, pin_hole_diameter: cell.pin_hole_diameter, pin_length: cell.pin_length } : defaults;
   if (all) {
-    for (const {row,column} of gridLayout(grid).cells) updateCell(grid,row,column,defaults);
+    const custom=Object.keys(grid.spans??{}).length>0;
+    for (const {row,column,values} of gridLayout(grid).cells) updateCell(grid,row,column,custom
+      ? {...defaults,module_width:values.module_width,module_height:values.module_height} : defaults);
   } else updateCell(grid, selected.row, selected.column, reset);
   loadCell();
   persistCell();

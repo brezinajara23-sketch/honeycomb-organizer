@@ -42,6 +42,13 @@
           <label><span>Řady</span><select id="grid-rows" aria-label="Řady"></select></label>
         </div>
         <div id="grid-cells" class="grid-cells" aria-label="Buňky mřížky"></div>
+        <div class="topology-actions">
+          <button type="button" data-topology="split-right">Rozdělit vedle sebe</button>
+          <button type="button" data-topology="split-down">Rozdělit nad sebe</button>
+          <button type="button" data-topology="merge-right">Sloučit doprava</button>
+          <button type="button" data-topology="merge-down">Sloučit dolů</button>
+        </div>
+        <p id="topology-note" class="grid-dimensions"></p>
         <p id="grid-dimensions" class="grid-dimensions"></p>
         <p id="grid-note" class="grid-dimensions" hidden>Šířka platí pro sloupec, výška pro řadu. Hloubku a čepy sdílejí všechny buňky.</p>
       </section>

@@ -1,26 +1,30 @@
+import { joinedCorners } from './grid.js';
 // One binary STL with separate closed shells in their assembled positions.
 // Match the back-down module rotation used in viewer.js. Trays are fully inserted.
 export function gridSTL(entries) {
   const sources=[];
   let count=0;
-  for (const {x,z,values:v,parts} of entries) {
+  for (const entry of entries) {
+    const {x,z,values:v,parts}=entry;
     for (const kind of ['module','tray','pins']) {
       if (kind==='tray' && !v.include_tray || kind==='pins' && !z) continue;
       const data=new DataView(parts[kind]);
       const n=data.getUint32(80,true);
       if (!n || data.byteLength!==84+n*50) throw Error('Invalid binary STL');
-      count+=n;
-      sources.push({data,n,kind,x,z,v});
+      const faces=Array.from({length:n},(_,i)=>84+50*i);
+      const corners=kind==='pins'?joinedCorners(entry,entries):null;
+      const used=corners?faces.filter(offset=>corners[Number(data.getFloat32(offset+12,true)>5.5)]):faces;
+      count+=used.length;
+      sources.push({data,used,kind,x,z,v});
     }
   }
   const out=new DataView(new ArrayBuffer(84+50*count));
   out.setUint32(80,count,true);
   let dst=84;
-  for(const {data,n,kind,x,z,v} of sources){
+  for(const {data,used,kind,x,z,v} of sources){
     const module=kind==='module', pins=kind==='pins';
     const d=v.module_depth, wall=v.panel_thickness;
-    for(let i=0;i<n;i++,dst+=50){
-      const start=84+i*50;
+    for(const start of used){
       let dx=x,dy=0,dz=z;
       if(pins){
         // The print file groups four pins on an 11 mm pitch.
@@ -38,6 +42,7 @@ export function gridSTL(entries) {
         out.setFloat32(dst+j+4,(module?-c:b)+(j?(module?d:dy):0),true);
         out.setFloat32(dst+j+8,(module?b:c)+(j?dz:0),true);
       }
+      dst+=50;
     }
   }
   return out.buffer;
