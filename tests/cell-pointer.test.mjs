@@ -23,3 +23,24 @@ test('a click or tap selects, a drag or pinch leaves selection alone',()=>{
   emit('pointerup',20,2);
   assert.deepEqual(picks,[cell]);
 });
+
+test('two quick taps on the same cell open it without changing selection twice',()=>{
+  const canvas=new EventTarget();
+  let cell={row:0,column:0};
+  const picks=[], opens=[];
+  bindCellPointer(canvas,()=>cell,()=>{},value=>picks.push(value),value=>opens.push(value));
+  const tap=()=>{
+    for(const type of ['pointerdown','pointerup']) {
+      canvas.dispatchEvent(Object.assign(new Event(type),{
+        pointerId:1,clientX:10,clientY:20,button:0,pointerType:'touch'
+      }));
+    }
+  };
+  tap();
+  cell={row:0,column:1};
+  tap();
+  cell={row:0,column:1};
+  tap();
+  assert.deepEqual(picks,[{row:0,column:0},{row:0,column:1}]);
+  assert.deepEqual(opens,[{row:0,column:1}]);
+});

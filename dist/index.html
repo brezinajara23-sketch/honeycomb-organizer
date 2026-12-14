@@ -42,15 +42,18 @@
           <label><span>Řady</span><select id="grid-rows" aria-label="Řady"></select></label>
         </div>
         <div id="grid-cells" class="grid-cells" aria-label="Buňky mřížky"></div>
-        <div class="topology-actions">
-          <button type="button" data-topology="split-right">Rozdělit vedle sebe</button>
-          <button type="button" data-topology="split-down">Rozdělit nad sebe</button>
-          <button type="button" data-topology="merge-right">Sloučit doprava</button>
-          <button type="button" data-topology="merge-down">Sloučit dolů</button>
-        </div>
-        <p id="topology-note" class="grid-dimensions"></p>
         <p id="grid-dimensions" class="grid-dimensions"></p>
         <p id="grid-note" class="grid-dimensions" hidden>Šířka platí pro sloupec, výška pro řadu. Hloubku a čepy sdílejí všechny buňky.</p>
+        <section class="topology" aria-labelledby="topology-title">
+          <h3 id="topology-title">Dělení a slučování</h3>
+          <div class="topology-actions">
+            <button type="button" data-topology="split-right">Rozdělit vedle sebe</button>
+            <button type="button" data-topology="split-down">Rozdělit nad sebe</button>
+            <button type="button" data-topology="merge-right">Sloučit doprava</button>
+            <button type="button" data-topology="merge-down">Sloučit dolů</button>
+          </div>
+          <p id="topology-note" class="grid-dimensions"></p>
+        </section>
       </section>
       <form id="parameters" novalidate aria-label="Parametry modelu">
         <h2 id="cell-title">Buňka A1</h2>
@@ -60,12 +63,25 @@
       <div class="preview">
         <div class="toolbar">
           <div class="views" aria-label="Zobrazený díl">
-            <button type="button" data-view="assembly" aria-pressed="true">Sestava</button>
+            <button type="button" id="back-grid" hidden>← Zpět do mřížky</button>
+            <button type="button" data-view="grid" aria-pressed="false" hidden>Celá mřížka</button>
+            <button type="button" data-view="assembly" aria-pressed="true">Buňka</button>
             <button type="button" data-view="module" aria-pressed="false">Modul</button>
             <button type="button" data-view="tray" aria-pressed="false">Vanička</button>
-            <button type="button" data-view="grid" aria-pressed="false" hidden>Celá mřížka</button>
           </div>
-          <button type="button" id="home-camera" class="quiet">Srovnat pohled</button>
+          <div class="toolbar-actions">
+            <button type="button" id="home-camera" class="quiet" aria-label="Srovnat pohled">Srovnat pohled</button>
+            <button type="button" id="export" popovertarget="export-options">Export</button>
+          </div>
+          <div id="export-options" popover="auto" aria-label="Možnosti exportu">
+            <button data-export="module" type="button" disabled><span>Modul</span><strong>STL</strong><small>Samostatný rám vybrané buňky pro tisk.</small></button>
+            <button data-export="tray" type="button" disabled><span>Vanička</span><strong>STL</strong><small>Samostatná výsuvná vanička vybrané buňky.</small></button>
+            <button data-export="pins" type="button" disabled><span>Čtyři čepy</span><strong>STL</strong><small>Sada čtyř čepů pro spojení modulů nad sebou.</small></button>
+            <button data-export="scad" type="button" disabled><span>Zdroj</span><strong>OpenSCAD</strong><small>Upravitelný model vybrané buňky pro OpenSCAD.</small></button>
+            <button data-export="assembled" type="button" disabled><span>Celá mřížka</span><strong>STL</strong><small>Jeden soubor se sestavenou mřížkou, zasunutými vaničkami a čepy.</small></button>
+            <button data-export="grid" type="button" disabled hidden><span>Celá mřížka</span><strong>ZIP</strong><small>Samostatné STL díly celé mřížky a přehled rozložení.</small></button>
+            <p id="export-description" aria-hidden="true">Najeď na možnost pro podrobnosti.</p>
+          </div>
         </div>
         <div id="viewport" tabindex="0" aria-label="Otočný 3D náhled STL"></div>
         <div id="live" role="status"></div><button id="jump" type="button" hidden></button><div class="preview-footer"><span id="dimensions"></span>
@@ -77,18 +93,6 @@
         <div class="state"><span id="status" role="status" aria-live="polite">Načítám model…</span><span id="fit"></span></div>
         <button id="render" hidden type="button" class="primary" disabled>Zkusit znovu</button>
       </div>
-      <section class="downloads" aria-label="Tiskové soubory">
-        <h2>Stáhnout pro tisk</h2>
-        <div class="downloads-list">
-          <button data-export="module" type="button" disabled>Modul <span>STL</span></button>
-          <button data-export="tray" type="button" disabled>Vanička <span>STL</span></button>
-          <button data-export="pins" type="button" disabled>Čtyři čepy <span>STL</span></button>
-          <button data-export="scad" type="button" disabled>Zdroj <span>OpenSCAD</span></button>
-          <button data-export="assembled" type="button" disabled>Celá mřížka <span>STL</span></button>
-          <button data-export="grid" type="button" disabled hidden>Celá mřížka <span>ZIP</span></button>
-        </div>
-        <p class="grid-dimensions">STL celé mřížky obsahuje sestavené díly včetně zasunutých vaniček. Pro samostatný tisk použij ZIP nebo jednotlivé díly.</p>
-      </section>
     </section>
   </main>
   <footer><a href="./vendor/licenses.txt">Použité knihovny</a></footer>

@@ -1,6 +1,13 @@
 # Changelog
 
 
+## 0.0.4
+
+- Double-click a cell for a focused view with a back button.
+- Move exports to the preview toolbar and explain each format on hover or focus.
+- Reorder the preview controls and separate split and merge from cell selection.
+- Disable reset buttons when there are no applicable changes.
+
 ## 0.0.3
 
 - Highlight cells on hover and select them directly in the 3D grid preview.

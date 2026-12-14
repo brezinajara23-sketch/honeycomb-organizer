@@ -147,3 +147,21 @@ html[lang=en] .mixed::after {content:"Mixed"}
 
 .topology-actions {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.3rem;margin-top:.55rem}
 .topology-actions button {padding:.2rem;font-size:.78rem}
+.toolbar-actions { display:flex; gap:.3rem; align-items:center; flex:0 0 auto }
+#export-options {
+  position:fixed; inset:var(--export-top,auto) var(--export-right,8px) var(--export-bottom,auto) auto;
+  margin:0; width:min(19rem,calc(100vw - 16px)); padding:.35rem; overflow:auto;
+  color:var(--fg); background:var(--panel); border:1px solid var(--line); border-radius:.6rem;
+  box-shadow:0 .6rem 1.8rem #0008;
+}
+#export-options button { width:100%; display:grid; grid-template-columns:1fr auto; text-align:left; margin-bottom:.2rem }
+#export-options [hidden] {display:none}
+#export-options strong {color:var(--accent);font-size:.77rem;align-self:center}
+#export-options small {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+#export-description {min-height:3.3em;padding:.35rem;font-size:.8rem;margin:0}
+@media (hover:none) {
+  #export-options small {position:static;width:auto;height:auto;grid-column:1 / -1;clip-path:none;color:var(--muted)}
+  #export-description {display:none}
+}
+.topology {border-top:1px solid var(--line);margin-top:.7rem;padding-top:.65rem}
+.topology h3 {font-size:.86rem;margin:0 0 .45rem}

@@ -3,7 +3,7 @@ import { OrbitControls } from './vendor/OrbitControls.js';
 import { bindCellPointer } from './cell-pointer.js';
 import { parseGeometry } from './geometry.js';
 
-export function makeViewer(host, selectCell) {
+export function makeViewer(host, selectCell, openCell) {
   const renderer = new THREE.WebGLRenderer({ antialias: true });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
   host.append(renderer.domElement);
@@ -59,7 +59,7 @@ export function makeViewer(host, selectCell) {
     hovered=cell;
     renderer.domElement.style.cursor=cell?'pointer':'';
     paint();
-  },selectCell);
+  },selectCell,openCell);
 
   function home() {
     bounds.setFromObject(model);

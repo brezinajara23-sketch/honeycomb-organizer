@@ -4,7 +4,7 @@ import { draft } from './draft.js';
 const ranges = new Map();
 import { sections, fields, defaults, holeShapes, panelGroups, panelKeys,
          maximumTrayHeight, validate } from './parameters.js';
-import { changeTopology, joinedCorners, editProperty, resizeLayout, cellSettings, updateCell, newGrid, gridLayout, cellLabel, MAX_GRID_SIZE } from './grid.js';
+import { changeTopology, joinedCorners, editProperty, resizeLayout, cellSettings, commonKeys, updateCell, newGrid, gridLayout, cellLabel, MAX_GRID_SIZE } from './grid.js';
 import { icon, fieldIcon } from './icons.js';
 import { makeSource } from './source.js';
 import { makeViewer } from './viewer.js';
@@ -41,6 +41,7 @@ try {
 } catch { /* The configurator also works with storage disabled. */ }
 
 let selected = { row: 0, column: 0 };
+let focusedCell = false;
 let view = grid.rows*grid.columns>1 ? 'grid' : 'assembly';
 let all = true;
 try {
@@ -91,8 +92,8 @@ function setMode(advanced) {
 let advancedMode = false;
 try { advancedMode = localStorage.getItem('organizer-mode') === 'advanced'; } catch {}
 setMode(advancedMode);
-byId('simple').onclick = () => setMode(false);
-byId('advanced').onclick = () => setMode(true);
+byId('simple').onclick = () => { setMode(false); syncResetButtons(); };
+byId('advanced').onclick = () => { setMode(true); syncResetButtons(); };
 const groupIcons = ['ruler', 'holes', 'tray', 'pins'];
 for (const [index, [title, open, rows]] of sections.entries()) {
   const group = document.createElement('details');
@@ -177,11 +178,11 @@ function persistCell(name) {
 }
 
 try {
-  viewer = makeViewer(byId('viewport'), pickCell);
+  viewer = makeViewer(byId('viewport'), pickCell, openCell);
 } catch {
   const host = byId('viewport');
   try {
-    viewer = makeCanvasViewer(host,pickCell);
+    viewer = makeCanvasViewer(host,pickCell,openCell);
   } catch {
     host.textContent = t('3D náhled tu není dostupný. Model můžeš stáhnout.');
     byId('home-camera').disabled = true;
@@ -200,6 +201,7 @@ function refreshGrid(layout) {
       button.style.gridArea = `${cell.row+1} / ${cell.column+1} / span ${cell.rows} / span ${cell.columns}`;
       button.innerHTML = `<span>${cell.label}</span>${icon('tray')}`;
       button.addEventListener('click', () => { setScope(false); selectCell(cell.row, cell.column); });
+      button.addEventListener('dblclick', () => openCell(cell));
       return button;
     }));
   }
@@ -239,6 +241,11 @@ function refreshGrid(layout) {
 }
 
 function syncViewButtons(values) {
+  if(view==='grid' || !isGrid()) focusedCell=false;
+  const back=byId('back-grid');
+  back.hidden=!focusedCell;
+  back.disabled=busy;
+  views.find(item=>item.dataset.view==='module').textContent=english?'Case':'Modul';
   for (const item of views) {
     item.hidden = (item.dataset.view === 'grid' && !isGrid()) ||
                   (item.dataset.view === 'tray' && !values.include_tray);
@@ -280,8 +287,7 @@ function update(message) {
     button.hidden = (kind === 'grid' && !isGrid()) || (kind === 'tray' && !values.include_tray);
     button.disabled = busy || !source || ((kind === 'grid' || kind === 'assembled') ? !!gridIssue : !!issue);
   }
-  rowControl.disabled = colControl.disabled = byId('reset').disabled = busy;
-  byId('reset-all').disabled = busy;
+  syncResetButtons(layout,values);
   const target = issue ? layout.cells.find(isSelected) : gridIssue;
   const problem = issue || (target && validate(target.values));
   const warning = problem && (isGrid() ? target.label+' · ' : '') + problem[1];
@@ -295,7 +301,7 @@ function update(message) {
       selectCell(target.row,target.column);
     }
     const field = form.elements[problem[0]];
-    if (form.classList.contains('simple') && field.closest('.advanced-only')) setMode(true);
+    if (form.classList.contains('simple') && field.closest('.advanced-only')) { setMode(true); syncResetButtons(); }
     field.closest('details').open = true;
     field.focus({preventScroll:true});
     field.scrollIntoView({block:'center',behavior:'instant'});
@@ -478,6 +484,21 @@ function pickCell(cell) {
   selectCell(cell.row,cell.column,false);
 }
 
+function openCell(cell) {
+  if(busy || !isGrid()) return;
+  setScope(false);
+  focusedCell=true;
+  view='assembly';
+  selectCell(cell.row,cell.column);
+}
+
+byId('back-grid').addEventListener('click',()=>{
+  focusedCell=false;
+  view='grid';
+  refresh(true);
+  views.find(item=>item.dataset.view==='grid').focus();
+});
+
 function selectCell(row, column, reframe = true) {
   if (busy) return;
   selected = { row, column };
@@ -572,16 +593,38 @@ byId('confirm-reset').onclick = () => {
   refresh(true);
   window.scrollTo(0,0);
 };
+function resetValues(values) {
+  const keys=all
+    ? (Object.keys(grid.spans??{}).length ? ['module_width','module_height'] : [])
+    : (isGrid() ? ['module_width','module_height',...commonKeys] : []);
+  return {...defaults,...Object.fromEntries(keys.map(key=>[key,values[key]]))};
+}
+
+function differs(values, target) {
+  return Object.keys(target).some(key=>target[key]!==values[key]);
+}
+
+function syncResetButtons(layout=gridLayout(grid), values=readSettings()) {
+  const selectedValues=layout.cells.find(isSelected).values;
+  const changed=differs(values,resetValues(selectedValues));
+  byId('reset').disabled=busy || !(changed || (all && layout.cells.some(c=>differs(c.values,resetValues(c.values)))));
+  const defaultsGrid=newGrid();
+  const tray=byId('tray-position');
+  const storedChanges=Object.values(grid.cells).some(cell=>Object.keys(cell).some(
+    key=>Object.hasOwn(defaults,key) && cell[key]!==defaults[key]));
+  byId('reset-all').disabled=busy || !(changed || storedChanges ||
+    grid.rows!==defaultsGrid.rows || grid.columns!==defaultsGrid.columns ||
+    Object.keys(grid.spans??{}).length || layout.cells.some(c=>differs(c.values,defaults)) ||
+    grid.widths.some(width=>width!=null && width!==defaults.module_width) ||
+    grid.heights.some(height=>height!=null && height!==defaults.module_height) ||
+    selected.row!==0 || selected.column!==0 || !all || view!=='grid' ||
+    !form.classList.contains('simple') || tray.value!==tray.defaultValue);
+}
+
 byId('reset').addEventListener('click', () => {
-  const cell = cellSettings(grid, selected.row, selected.column);
-  const reset = isGrid() ? { ...cell, ...defaults, module_width: cell.module_width, module_height: cell.module_height,
-    module_depth: cell.module_depth, corner_width: cell.corner_width, socket_depth: cell.socket_depth,
-    pin_diameter: cell.pin_diameter, pin_hole_diameter: cell.pin_hole_diameter, pin_length: cell.pin_length } : defaults;
-  if (all) {
-    const custom=Object.keys(grid.spans??{}).length>0;
-    for (const {row,column,values} of gridLayout(grid).cells) updateCell(grid,row,column,custom
-      ? {...defaults,module_width:values.module_width,module_height:values.module_height} : defaults);
-  } else updateCell(grid, selected.row, selected.column, reset);
+  for(const {row,column,values} of gridLayout(grid).cells) {
+    if(all || isSelected({row,column})) updateCell(grid,row,column,resetValues(values));
+  }
   loadCell();
   persistCell();
   refresh(true);
@@ -589,15 +632,45 @@ byId('reset').addEventListener('click', () => {
 byId('home-camera').addEventListener('click', () => viewer?.home());
 let sliderFrame;
 byId('tray-position').addEventListener('input', () => {
-  if (!sliderFrame) sliderFrame = requestAnimationFrame(() => { sliderFrame = undefined; show(); });
+  if (!sliderFrame) sliderFrame = requestAnimationFrame(() => { sliderFrame = undefined; show(); syncResetButtons(); });
 });
 renderButton.addEventListener('click', () => refresh());
 for (const button of views) button.addEventListener('click', () => {
   view = button.dataset.view;
   refresh(true);
 });
-for (const button of exports) button.addEventListener('click', () => {
-  const key = button.dataset.export;
+const exportButton=byId('export');
+const exportOptions=byId('export-options');
+const exportDescription=byId('export-description');
+function describeExport(button){
+  exportDescription.textContent=button?.querySelector('small').textContent || t('Najeď na možnost pro podrobnosti.');
+}
+function placeExport(){
+  const rect=exportButton.getBoundingClientRect();
+  const below=window.innerHeight-rect.bottom, above=rect.top;
+  const aboveButton=below<340 && above>below;
+  exportOptions.style.setProperty('--export-right',Math.max(8,window.innerWidth-rect.right)+'px');
+  exportOptions.style.setProperty('--export-top',aboveButton?'auto':rect.bottom+6+'px');
+  exportOptions.style.setProperty('--export-bottom',aboveButton?window.innerHeight-rect.top+6+'px':'auto');
+  exportOptions.style.maxHeight=Math.max(80,(aboveButton?above:below)-14)+'px';
+}
+exportOptions.addEventListener('beforetoggle',event=>{
+  if(event.newState==='open'){ placeExport(); describeExport(null); }
+});
+for(const event of ['scroll','resize'])
+  window.addEventListener(event,()=>{if(exportOptions.matches(':popover-open')) placeExport();},true);
+exportOptions.addEventListener('pointerleave',()=>describeExport(null));
+
+for (const button of exports) {
+  const description=button.querySelector('small');
+  description.id='export-description-'+button.dataset.export;
+  button.setAttribute('aria-describedby',description.id);
+  button.addEventListener('pointerenter',()=>describeExport(button));
+  button.addEventListener('focus',()=>describeExport(button));
+  button.addEventListener('click', () => {
+    exportOptions.hidePopover();
+    exportButton.focus();
+    const key = button.dataset.export;
   run(async () => {
     if (key === 'assembled') {
       const entries=gridLayout(grid).cells;
@@ -614,7 +687,8 @@ for (const button of exports) button.addEventListener('click', () => {
       if (view !== 'grid') show(true);
     }
   }, key === 'grid' || key === 'assembled');
-});
+  });
+}
 
 async function fetchFile(name) {
   const response = await fetch(new URL(`./${name}`, import.meta.url));

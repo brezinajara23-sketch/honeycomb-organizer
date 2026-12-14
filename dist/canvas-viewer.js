@@ -25,7 +25,7 @@ function decode(buffer, convert, color, cell) {
 
 const dot = (a, b) => a[0]*b[0] + a[1]*b[1] + a[2]*b[2];
 
-export function makeCanvasViewer(host, selectCell) {
+export function makeCanvasViewer(host, selectCell, openCell) {
   const canvas = document.createElement('canvas');
   host.append(canvas);
   const context = canvas.getContext('2d');
@@ -46,7 +46,7 @@ export function makeCanvasViewer(host, selectCell) {
     hovered=cell;
     canvas.style.cursor=cell?'pointer':'';
     schedule();
-  },selectCell);
+  },selectCell,openCell);
 
   function draw() {
     queued = false;
