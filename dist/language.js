@@ -1,4 +1,8 @@
 const labels = {
+  "Sestavená mřížka": "Full grid assembled",
+  "Vybraná buňka": "Selected Cell",
+  "Vybraná vanička": "Selected Tray",
+  "Čepy vybrané buňky": "Selected Pins",
   "Dělení a slučování": "Split and merge",
   "← Zpět do mřížky": "← Back to grid",
   "Buňka": "Cell",
@@ -9,7 +13,6 @@ const labels = {
   "Upravitelný model vybrané buňky pro OpenSCAD.": "An editable OpenSCAD model of the selected cell.",
   "Jeden soubor se sestavenou mřížkou, zasunutými vaničkami a čepy.": "One assembled model with the trays and pins in place.",
   "Samostatné STL díly celé mřížky a přehled rozložení.": "Individual STL parts for the full grid plus a layout guide.",
-  "Najeď na možnost pro podrobnosti.": "Point to an option for details.",
   "Rozdělit vedle sebe": "Split side by side",
   "Rozdělit nad sebe": "Split vertically",
   "Sloučit doprava": "Merge right",

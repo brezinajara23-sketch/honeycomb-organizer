@@ -284,7 +284,7 @@ function update(message) {
   renderButton.disabled = busy || !source || !dirty || (view === 'grid' ? !!gridIssue : !!issue);
   for (const button of exports) {
     const kind = button.dataset.export;
-    button.hidden = (kind === 'grid' && !isGrid()) || (kind === 'tray' && !values.include_tray);
+    button.hidden = kind === 'tray' && !values.include_tray;
     button.disabled = busy || !source || ((kind === 'grid' || kind === 'assembled') ? !!gridIssue : !!issue);
   }
   syncResetButtons(layout,values);
@@ -642,9 +642,37 @@ for (const button of views) button.addEventListener('click', () => {
 const exportButton=byId('export');
 const exportOptions=byId('export-options');
 const exportDescription=byId('export-description');
-function describeExport(button){
-  exportDescription.textContent=button?.querySelector('small').textContent || t('Najeď na možnost pro podrobnosti.');
+let hoveredExport=null;
+let describedExport=null;
+
+function describeExport(button) {
+  const menu=exportOptions.getBoundingClientRect();
+  const canSlide=menu.left>=200 && matchMedia('(hover: hover)').matches;
+  exportOptions.classList.toggle('has-side-description',canSlide);
+  if(!button || !canSlide){
+    describedExport=null;
+    exportDescription.hidden=true;
+    return;
+  }
+  exportDescription.textContent=button.querySelector('small').textContent;
+  exportDescription.style.width=Math.min(272,menu.left-20)+'px';
+  exportDescription.style.right=window.innerWidth-menu.left+10+'px';
+  exportDescription.hidden=false;
+  const item=button.getBoundingClientRect();
+  exportDescription.style.top=Math.max(8,Math.min(
+    item.top,window.innerHeight-exportDescription.offsetHeight-8))+'px';
+  if(button!==describedExport && !matchMedia('(prefers-reduced-motion: reduce)').matches)
+    exportDescription.animate([{opacity:0,translate:'10px 0'},{opacity:1,translate:'0 0'}],{
+      duration:150,easing:'ease-out'
+    });
+  describedExport=button;
 }
+
+function refreshExportDescription(){
+  const focused=document.activeElement;
+  describeExport(hoveredExport || (exports.includes(focused)?focused:null));
+}
+
 function placeExport(){
   const rect=exportButton.getBoundingClientRect();
   const below=window.innerHeight-rect.bottom, above=rect.top;
@@ -654,19 +682,39 @@ function placeExport(){
   exportOptions.style.setProperty('--export-bottom',aboveButton?window.innerHeight-rect.top+6+'px':'auto');
   exportOptions.style.maxHeight=Math.max(80,(aboveButton?above:below)-14)+'px';
 }
-exportOptions.addEventListener('beforetoggle',event=>{
-  if(event.newState==='open'){ placeExport(); describeExport(null); }
+exportButton.addEventListener('click',placeExport);
+exportOptions.addEventListener('toggle',()=>{
+  if(exportOptions.matches(':popover-open')){
+    placeExport();
+    refreshExportDescription();
+  } else {
+    hoveredExport=null;
+    describeExport(null);
+  }
 });
 for(const event of ['scroll','resize'])
-  window.addEventListener(event,()=>{if(exportOptions.matches(':popover-open')) placeExport();},true);
-exportOptions.addEventListener('pointerleave',()=>describeExport(null));
+  window.addEventListener(event,()=>{
+    if(!exportOptions.matches(':popover-open')) return;
+    placeExport();
+    refreshExportDescription();
+  },true);
+exportOptions.addEventListener('pointerleave',()=>{
+  hoveredExport=null;
+  refreshExportDescription();
+});
+exportOptions.addEventListener('focusin',()=>refreshExportDescription());
+exportOptions.addEventListener('focusout',()=>queueMicrotask(()=>{
+  if(exportOptions.matches(':popover-open')) refreshExportDescription();
+}));
 
 for (const button of exports) {
   const description=button.querySelector('small');
   description.id='export-description-'+button.dataset.export;
   button.setAttribute('aria-describedby',description.id);
-  button.addEventListener('pointerenter',()=>describeExport(button));
-  button.addEventListener('focus',()=>describeExport(button));
+  button.addEventListener('pointerenter',()=>{
+    hoveredExport=button;
+    describeExport(button);
+  });
   button.addEventListener('click', () => {
     exportOptions.hidePopover();
     exportButton.focus();

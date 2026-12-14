@@ -8,6 +8,7 @@
 - Reorder the preview controls and separate split and merge from cell selection.
 - Disable reset buttons when there are no applicable changes.
 - Use flag icons for Czech and English.
+- List grid exports first and show contextual descriptions beside the menu.
 
 ## 0.0.3
 

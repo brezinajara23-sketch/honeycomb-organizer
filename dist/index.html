@@ -93,13 +93,13 @@
             <button type="button" id="export" popovertarget="export-options">Export</button>
           </div>
           <div id="export-options" popover="auto" aria-label="Možnosti exportu">
-            <button data-export="module" type="button" disabled><span>Modul</span><strong>STL</strong><small>Samostatný rám vybrané buňky pro tisk.</small></button>
-            <button data-export="tray" type="button" disabled><span>Vanička</span><strong>STL</strong><small>Samostatná výsuvná vanička vybrané buňky.</small></button>
-            <button data-export="pins" type="button" disabled><span>Čtyři čepy</span><strong>STL</strong><small>Sada čtyř čepů pro spojení modulů nad sebou.</small></button>
+            <button data-export="grid" type="button" disabled><span>Celá mřížka</span><strong>ZIP</strong><small>Samostatné STL díly celé mřížky a přehled rozložení.</small></button>
+            <button data-export="assembled" type="button" disabled><span>Sestavená mřížka</span><strong>STL</strong><small>Jeden soubor se sestavenou mřížkou, zasunutými vaničkami a čepy.</small></button>
+            <button data-export="module" type="button" disabled><span>Vybraná buňka</span><strong>STL</strong><small>Samostatný rám vybrané buňky pro tisk.</small></button>
+            <button data-export="tray" type="button" disabled><span>Vybraná vanička</span><strong>STL</strong><small>Samostatná výsuvná vanička vybrané buňky.</small></button>
+            <button data-export="pins" type="button" disabled><span>Čepy vybrané buňky</span><strong>STL</strong><small>Sada čtyř čepů pro spojení modulů nad sebou.</small></button>
             <button data-export="scad" type="button" disabled><span>Zdroj</span><strong>OpenSCAD</strong><small>Upravitelný model vybrané buňky pro OpenSCAD.</small></button>
-            <button data-export="assembled" type="button" disabled><span>Celá mřížka</span><strong>STL</strong><small>Jeden soubor se sestavenou mřížkou, zasunutými vaničkami a čepy.</small></button>
-            <button data-export="grid" type="button" disabled hidden><span>Celá mřížka</span><strong>ZIP</strong><small>Samostatné STL díly celé mřížky a přehled rozložení.</small></button>
-            <p id="export-description" aria-hidden="true">Najeď na možnost pro podrobnosti.</p>
+            <p id="export-description" aria-hidden="true" hidden></p>
           </div>
         </div>
         <div id="viewport" tabindex="0" aria-label="Otočný 3D náhled STL"></div>
