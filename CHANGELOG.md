@@ -6,6 +6,7 @@
 - Set case and tray colors globally or per cell.
 - Export color 3MF models and ZIP archives of individual 3MF parts. Retain STL and OpenSCAD exports.
 - Add a format switch and an assembled selected-cell export.
+- Center dialogs in the viewport.
 
 ## 0.0.7
 

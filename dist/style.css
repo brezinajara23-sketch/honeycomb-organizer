@@ -125,7 +125,13 @@ label > .field-label .icon { color: #8db4b3; }
 @media(prefers-reduced-motion:reduce){#live.loading::before{animation:none}}
 .resets { display:flex; gap:.45rem; flex-wrap:wrap; justify-content:flex-end }
 #reset-all {color:#ffd2af;border-color:#95664d}
-dialog { background:var(--panel); color:var(--fg); border:1px solid var(--line); border-radius:1rem; padding:1.3rem; max-width:min(26rem,92vw) }
+dialog {
+  position:fixed;inset:0;margin:auto;
+  width:min(26rem,calc(100vw - 2rem));height:fit-content;
+  max-height:calc(100dvh - 2rem);overflow:auto;
+  padding:1.3rem;background:var(--panel);color:var(--fg);
+  border:1px solid var(--line);border-radius:1rem;
+}
 dialog::backdrop {background:#061015bd}
 dialog .resets {margin-top:1.25rem}
 #jump {position:absolute;top:4rem;left:.6rem;max-width:calc(100% - 1.2rem);background:#30251e;color:#ffd2af;border-color:#95664d;text-align:left;font-size:.81rem}
