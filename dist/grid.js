@@ -113,7 +113,7 @@ export function changeTopology(grid, selected, action) {
       else if(cell[position]+cell[span]>edge) cell[span]--;
     }
   }
-  const next={...grid,[span]:sizes.length,[axis+'s']:sizes,spans:{},cells:{}};
+  const next={...grid,topologyEdited:true,[span]:sizes.length,[axis+'s']:sizes,spans:{},cells:{}};
   for(const cell of cells) {
     const id=key(cell.row,cell.column);
     if(cell.rows>1 || cell.columns>1) next.spans[id]=[cell.rows,cell.columns];

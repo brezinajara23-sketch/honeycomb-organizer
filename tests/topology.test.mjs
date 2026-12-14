@@ -34,3 +34,10 @@ test('unused tracks are reclaimed after a split and merge',()=>{
   }
   assert.equal(gridLayout(grid).width,280);
 });
+test('a successful topology edit marks the layout until a full reset',()=>{
+  const edited=changeTopology(newGrid(),first,'split-right');
+  const joined=changeTopology(edited,first,'merge-right');
+  assert.equal(edited.topologyEdited,true);
+  assert.equal(joined.topologyEdited,true);
+  assert.equal(Boolean(newGrid().topologyEdited),false);
+});

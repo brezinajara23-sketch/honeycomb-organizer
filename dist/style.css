@@ -214,3 +214,18 @@ html[lang=en] .mixed::after {content:"Mixed"}
   .layout-toolbar-group label {flex:1}
   #printer {margin:0;justify-self:start}
 }
+.layout-toolbar-group[hidden] {display:none}
+button[data-icon]:not([hidden]) {
+  display:inline-grid;place-items:center;min-width:2.5rem;min-height:2.3rem;padding:.38rem;
+}
+button[data-icon] > .icon {width:1.15rem;height:1.15rem;pointer-events:none}
+#home-camera::after {content:none}
+#toolbar-tooltip {
+  position:fixed;z-index:20;margin:0;padding:.3rem .55rem;pointer-events:none;
+  color:var(--fg);background:var(--panel);border:1px solid var(--line);border-radius:.38rem;
+  font-size:.8rem;max-width:calc(100vw - 16px);box-shadow:0 .25rem .7rem #0008;
+}
+@media(max-width:640px) {
+  .edit-toolbar-options {display:flex}
+  button[data-icon]:not([hidden]) {min-width:2.6rem;min-height:2.6rem}
+}

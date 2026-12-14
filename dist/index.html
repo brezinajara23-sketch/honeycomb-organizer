@@ -30,8 +30,8 @@
           </svg>
         </button>
       </div>
-      <button id="reset" type="button" class="quiet">Výchozí rozměry</button>
-    <button id="reset-all" type="button">Obnovit vše</button></div>
+      <button id="reset" data-icon="undo" type="button" class="quiet">Výchozí rozměry</button>
+    <button id="reset-all" data-icon="reset" type="button">Obnovit vše</button></div>
   </header>
   <dialog id="reset-confirm" aria-labelledby="confirm-title">
     <h2 id="confirm-title">Obnovit celý organizér?</h2>
@@ -107,15 +107,15 @@
       <div class="preview">
         <div class="toolbar">
           <div class="views" aria-label="Zobrazený díl">
-            <button type="button" id="back-grid" hidden>← Zpět do mřížky</button>
-            <button type="button" data-view="grid" aria-pressed="false" hidden>Celá mřížka</button>
-            <button type="button" data-view="assembly" aria-pressed="true">Buňka</button>
-            <button type="button" data-view="module" aria-pressed="false">Modul</button>
-            <button type="button" data-view="tray" aria-pressed="false">Vanička</button>
+            <button type="button" id="back-grid" data-icon="arrow-left" hidden>Zpět do mřížky</button>
+            <button type="button" data-view="grid" data-icon="grid" aria-pressed="false" hidden>Celá mřížka</button>
+            <button type="button" data-view="assembly" data-icon="cell" aria-pressed="true">Buňka</button>
+            <button type="button" data-view="module" data-icon="side" aria-pressed="false">Modul</button>
+            <button type="button" data-view="tray" data-icon="tray" aria-pressed="false">Vanička</button>
           </div>
           <div class="toolbar-actions">
-            <button type="button" id="home-camera" class="quiet" aria-label="Srovnat pohled">Srovnat pohled</button>
-            <button type="button" id="export" popovertarget="export-options">Export</button>
+            <button type="button" id="home-camera" data-icon="frame" class="quiet" aria-label="Srovnat pohled">Srovnat pohled</button>
+            <button type="button" id="export" data-icon="download" popovertarget="export-options">Export</button>
           </div>
           <div id="export-options" popover="auto" aria-label="Možnosti exportu">
             <button data-export="grid" type="button" disabled><span>Celá mřížka</span><strong>ZIP</strong><small>Samostatné STL díly celé mřížky a přehled rozložení.</small></button>
@@ -139,6 +139,7 @@
       </div>
     </section>
   </main>
+  <span id="toolbar-tooltip" aria-hidden="true" hidden></span>
   <footer><a href="./vendor/licenses.txt">Použité knihovny</a></footer>
   <script type="module" src="./app.js"></script>
 </body>

@@ -6,6 +6,7 @@
 - Move row, column, split, and merge controls into the top toolbar.
 - Select cells directly in the preview, with a fallback picker for keyboard access.
 - Add configurable printer build volume and per-part fit warnings.
+- Use labeled tooltips on icon buttons and hide grid sizing after a split or merge.
 
 ## 0.0.6
 

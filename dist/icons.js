@@ -1,4 +1,9 @@
 const paths = {
+  'arrow-left': '<path d="M20 12H5m6-6-6 6 6 6"/>',
+  undo: '<path d="M9 5 4 10l5 5m-5-5h10a5 5 0 0 1 0 10h-3"/>',
+  reset: '<path d="M20 8a9 9 0 1 0 1 6M20 3v5h-5"/>',
+  frame: '<path d="M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5"/><circle cx="12" cy="12" r="3"/>',
+  download: '<path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/>',
   'split-x': '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M12 5v14"/>',
   'split-y': '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 12h18"/>',
   'arrow-right': '<path d="M4 12h15m-6-6 6 6-6 6"/>',

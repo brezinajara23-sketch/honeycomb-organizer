@@ -220,13 +220,14 @@ function refreshGrid(layout) {
     button.querySelector('svg').style.visibility = cell.values.include_tray ? 'visible' : 'hidden';
   });
   const custom = Object.keys(grid.spans??{}).length>0;
-  rowControl.disabled = colControl.disabled = busy || custom;
+  const layoutLocked = custom || grid.topologyEdited;
+  byId('layout-title').parentElement.hidden=!!layoutLocked;
+  rowControl.disabled = colControl.disabled = busy || !!layoutLocked;
   const needsPicker=!viewer || layout.cells.some(cell=>validate(cell.values));
   container.classList.toggle('needs-picker',needsPicker);
   container.hidden=layout.cells.length<=1;
-  byId('topology-note').textContent = custom
-    ? (english ? 'Split spanning cells before changing row or column counts.' : 'Před změnou počtu řádků nebo sloupců rozděl buňky přes více polí.')
-    : isGrid() && all ? t(needsPicker?'Výběr buněk je dostupný pod lištou.':'Vyber buňku kliknutím v náhledu.') : '';
+  byId('topology-note').textContent = isGrid() && all
+    ? t(needsPicker?'Výběr buněk je dostupný pod lištou.':'Vyber buňku kliknutím v náhledu.') : '';
   for(const button of document.querySelectorAll('[data-topology]'))
     button.disabled=busy || (all && layout.cells.length>1) || !changeTopology(grid,selected,button.dataset.topology);
   const dimensions = [layout.width, layout.depth, layout.height].map(n => pretty.format(n));
@@ -238,7 +239,7 @@ function refreshGrid(layout) {
   byId('scope-note').textContent = all
     ? t('Změní se jen upravená hodnota. Kliknutím na buňku ji upravíš samostatně.')
     : t('Vyber buňku v mřížce. Ostatní sestavy si ponechají vlastní nastavení.');
-  byId('reset').textContent = all && isGrid() ? t('Obnovit všechny sestavy') : t('Obnovit vybranou buňku');
+  byId('reset').querySelector('.control-label').textContent = all && isGrid() ? t('Obnovit všechny sestavy') : t('Obnovit vybranou buňku');
   const base = layout.cells.find(isSelected).values;
   for (const key of Object.keys(defaults)) {
     const field = form.elements[key];
@@ -254,7 +255,7 @@ function syncViewButtons(values) {
   const back=byId('back-grid');
   back.hidden=!focusedCell;
   back.disabled=busy;
-  views.find(item=>item.dataset.view==='module').textContent=english?'Case':'Modul';
+  views.find(item=>item.dataset.view==='module').querySelector('.control-label').textContent=english?'Case':'Modul';
   for (const item of views) {
     item.hidden = (item.dataset.view === 'grid' && !isGrid()) ||
                   (item.dataset.view === 'tray' && !values.include_tray);
@@ -660,7 +661,7 @@ function syncResetButtons(layout=gridLayout(grid), values=readSettings()) {
     key=>Object.hasOwn(defaults,key) && cell[key]!==defaults[key]));
   byId('reset-all').disabled=busy || !(changed || storedChanges ||
     grid.rows!==defaultsGrid.rows || grid.columns!==defaultsGrid.columns ||
-    Object.keys(grid.spans??{}).length || layout.cells.some(c=>differs(c.values,defaults)) ||
+    grid.topologyEdited || Object.keys(grid.spans??{}).length || layout.cells.some(c=>differs(c.values,defaults)) ||
     grid.widths.some(width=>width!=null && width!==defaults.module_width) ||
     grid.heights.some(height=>height!=null && height!==defaults.module_height) ||
     selected.row!==0 || selected.column!==0 || !all || view!=='grid' ||
@@ -790,8 +791,36 @@ async function fetchFile(name) {
   return name.endsWith('.scad') ? response.text() : response.arrayBuffer();
 }
 
-for(const button of document.querySelectorAll('.edit-toolbar [data-icon]'))
+const toolbarTooltip=byId('toolbar-tooltip');
+function hideToolbarTooltip() { toolbarTooltip.hidden=true; }
+function showToolbarTooltip(button) {
+  toolbarTooltip.textContent=button.querySelector('.control-label').textContent;
+  toolbarTooltip.hidden=false;
+  const rect=button.getBoundingClientRect();
+  const width=toolbarTooltip.offsetWidth, height=toolbarTooltip.offsetHeight;
+  const left=Math.max(8,Math.min(window.innerWidth-width-8,rect.left+(rect.width-width)/2));
+  const top=rect.bottom+8+height<=window.innerHeight?rect.bottom+8:Math.max(8,rect.top-height-8);
+  toolbarTooltip.style.left=left+'px';
+  toolbarTooltip.style.top=top+'px';
+}
+for(const button of document.querySelectorAll('button[data-icon]')){
+  const label=document.createElement('span');
+  label.className='control-label visually-hidden';
+  label.textContent=button.textContent.trim();
+  button.removeAttribute('aria-label');
+  button.replaceChildren(label);
   button.insertAdjacentHTML('afterbegin',icon(button.dataset.icon));
+  button.addEventListener('pointerenter',event=>{
+    if(event.pointerType!=='touch') showToolbarTooltip(button);
+  });
+  button.addEventListener('pointerleave',hideToolbarTooltip);
+  button.addEventListener('focus',()=>showToolbarTooltip(button));
+  button.addEventListener('blur',hideToolbarTooltip);
+  button.addEventListener('click',hideToolbarTooltip);
+}
+window.addEventListener('scroll',hideToolbarTooltip,true);
+window.addEventListener('resize',hideToolbarTooltip);
+window.addEventListener('keydown',event=>{if(event.key==='Escape') hideToolbarTooltip();});
 
 bindLanguage(()=>{
   pretty=numberFormat();

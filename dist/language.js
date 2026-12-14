@@ -20,7 +20,7 @@ const labels = {
   "Vybraná vanička": "Selected Tray",
   "Čepy vybrané buňky": "Selected Pins",
   "Dělení a slučování": "Split and merge",
-  "← Zpět do mřížky": "← Back to grid",
+  "Zpět do mřížky": "Back to grid",
   "Buňka": "Cell",
   "Možnosti exportu": "Export options",
   "Samostatný rám vybrané buňky pro tisk.": "The selected cell's outer case for printing.",
