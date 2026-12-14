@@ -1,6 +1,6 @@
 # Honeycomb Organizer
 
-A browser-based designer for stackable 3D-printable organizers. Configure a grid with custom perforations and pull-out trays, then export individual parts, a ZIP, an assembled STL, or OpenSCAD.
+A browser-based designer for stackable 3D-printable organizers. Configure a grid with custom perforations and pull-out trays, then export individual parts, a ZIP, an assembled STL, or OpenSCAD. The Export menu supports STL and color 3MF, including individual models in a ZIP.
 
 [Open the live configurator](https://vostinovy-organizer.pipedchinchilla2.chatgpt.site/)
 

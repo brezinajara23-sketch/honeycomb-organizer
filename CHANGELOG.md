@@ -1,6 +1,12 @@
 # Changelog
 
 
+## 0.0.8
+
+- Set case and tray colors globally or per cell.
+- Export color 3MF models and ZIP archives of individual 3MF parts. Retain STL and OpenSCAD exports.
+- Add a format switch and an assembled selected-cell export.
+
 ## 0.0.7
 
 - Move row, column, split, and merge controls into the top toolbar.

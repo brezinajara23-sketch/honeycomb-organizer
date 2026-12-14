@@ -1,3 +1,4 @@
+import {colorDefaults, partColor} from './colors.js';
 import { defaults, maximumTrayHeight, validate } from './parameters.js';
 
 export const MAX_GRID_SIZE = 4;
@@ -21,6 +22,8 @@ export function cellSettings(grid, row, column) {
   const [rows,columns] = spanAt(grid,row,column);
   return {
     ...defaults, ...grid.cells[key(row, column)], ...grid.common,
+    case_color: partColor(grid.cells[key(row,column)]??{},'module'),
+    tray_color: partColor(grid.cells[key(row,column)]??{},'tray'),
     module_width: sum(tracks(grid,"width").slice(column,column+columns)),
     module_height: sum(tracks(grid,"height").slice(row,row+rows)),
   };
@@ -135,7 +138,7 @@ export function joinedCorners(cell,cells) {
 
 // Propagate just the edited property, preserving per-cell overrides.
 export function editProperty(grid, name, value, selected) {
-  if (!Object.hasOwn(defaults,name) || Number.isNaN(value)) return;
+  if ((!Object.hasOwn(defaults,name) && !Object.hasOwn(colorDefaults,name)) || Number.isNaN(value)) return;
   if(name==='module_width' || name==='module_height') {
     const axis=name==='module_width'?'width':'height';
     const cells=gridLayout(grid).cells;

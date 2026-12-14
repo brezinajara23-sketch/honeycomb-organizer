@@ -101,6 +101,13 @@
     <aside class="settings">
       <form id="parameters" novalidate aria-label="Parametry modelu">
         <h2 id="cell-title">Buňka A1</h2>
+        <section class="part-colors" aria-labelledby="color-title">
+          <h3 id="color-title">Barvy</h3>
+          <div class="color-pickers">
+            <label><span>Rám</span><input type="color" name="case_color" value="#78beb9"></label>
+            <label data-tray-only="true"><span>Vanička</span><input type="color" name="tray_color" value="#ffae70"></label>
+          </div>
+        </section>
       </form>
     </aside>
     <section class="workspace" aria-label="Náhled a stažení">
@@ -118,11 +125,17 @@
             <button type="button" id="export" data-icon="download" popovertarget="export-options">Export</button>
           </div>
           <div id="export-options" popover="auto" aria-label="Možnosti exportu">
-            <button data-export="grid" type="button" disabled><span>Celá mřížka</span><strong>ZIP</strong><small>Samostatné STL díly celé mřížky a přehled rozložení.</small></button>
+            <div class="export-format" role="group" aria-labelledby="export-format-title">
+              <span id="export-format-title">Formát</span>
+              <button type="button" data-format="3mf" aria-pressed="false">3MF</button>
+              <button type="button" data-format="stl" aria-pressed="true">STL</button>
+            </div>
+            <button data-export="grid" type="button" disabled><span>Celá mřížka</span><strong>ZIP</strong><small>Samostatné díly celé mřížky ve zvoleném formátu a přehled rozložení.</small></button>
             <button data-export="assembled" type="button" disabled><span>Sestavená mřížka</span><strong>STL</strong><small>Jeden soubor se sestavenou mřížkou, zasunutými vaničkami a čepy.</small></button>
             <button data-export="module" type="button" disabled><span>Vybraná buňka</span><strong>STL</strong><small>Samostatný rám vybrané buňky pro tisk.</small></button>
             <button data-export="tray" type="button" disabled><span>Vybraná vanička</span><strong>STL</strong><small>Samostatná výsuvná vanička vybrané buňky.</small></button>
             <button data-export="pins" type="button" disabled><span>Čepy vybrané buňky</span><strong>STL</strong><small>Sada čtyř čepů pro spojení modulů nad sebou.</small></button>
+            <button data-export="cell-assembly" type="button" disabled><span>Sestavená buňka</span><strong>STL</strong><small>Společný model vybrané buňky se zasunutou vaničkou.</small></button>
             <button data-export="scad" type="button" disabled><span>Zdroj</span><strong>OpenSCAD</strong><small>Upravitelný model vybrané buňky pro OpenSCAD.</small></button>
             <p id="export-description" aria-hidden="true" hidden></p>
           </div>

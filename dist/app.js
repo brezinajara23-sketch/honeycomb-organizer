@@ -1,5 +1,6 @@
 import {defaultBuildVolume, validBuildVolume, fitsBuildVolume, printPartDimensions} from './printer-fit.js';
-import {gridSTL} from './grid-stl.js';
+import {colorDefaults} from './colors.js';
+import {gridSTL,assembledParts} from './grid-stl.js';
 import {bindLanguage,english,t} from './language.js';
 import { draft } from './draft.js';
 const ranges = new Map();
@@ -13,6 +14,11 @@ import { makeCanvasViewer } from './canvas-viewer.js';
 
 const byId = id => document.getElementById(id);
 const form = byId('parameters');
+const editableDefaults={...defaults,...colorDefaults};
+let exportFormat='stl';
+try {
+  if(localStorage.getItem('organizer-export-format')==='3mf') exportFormat='3mf';
+} catch {}
 const status = byId('status');
 const fit = byId('fit');
 let buildVolume=defaultBuildVolume;
@@ -32,6 +38,7 @@ const numberFormat = () => new Intl.NumberFormat(english?'en-US':'cs-CZ',{maximu
 let pretty = numberFormat();
 const readSettings = () => ({
   ...Object.fromEntries(fields.map(([key]) => [key, form.elements[key].valueAsNumber])),
+  ...Object.fromEntries(Object.keys(colorDefaults).map(key=>[key,form.elements[key].value])),
   hole_shape: form.elements.hole_shape.value,
   tray_hole_shape: form.elements.tray_hole_shape.value,
   include_tray: form.elements.include_tray.checked,
@@ -169,6 +176,7 @@ function loadCell() {
   const values = cellSettings(grid, selected.row, selected.column);
   for (const [key, value] of Object.entries(values)) {
     const field = form.elements[key];
+    if(!field) continue;
     if (typeof value === 'boolean') field.checked = value;
     else field.value = value;
   }
@@ -241,7 +249,7 @@ function refreshGrid(layout) {
     : t('Vyber buňku v mřížce. Ostatní sestavy si ponechají vlastní nastavení.');
   byId('reset').querySelector('.control-label').textContent = all && isGrid() ? t('Obnovit všechny sestavy') : t('Obnovit vybranou buňku');
   const base = layout.cells.find(isSelected).values;
-  for (const key of Object.keys(defaults)) {
+  for (const key of Object.keys(editableDefaults)) {
     const field = form.elements[key];
     const mixed = all && layout.cells.some(c=>c.values[key]!==base[key]);
     field.closest('label').classList.toggle('mixed',mixed);
@@ -294,7 +302,7 @@ function update(message) {
   renderButton.disabled = busy || !source || !dirty || (view === 'grid' ? !!gridIssue : !!issue);
   for (const button of exports) {
     const kind = button.dataset.export;
-    button.hidden = kind === 'tray' && !values.include_tray;
+    button.hidden = ['tray','cell-assembly'].includes(kind) && !values.include_tray;
     button.disabled = busy || !source || ((kind === 'grid' || kind === 'assembled') ? !!gridIssue : !!issue);
   }
   syncResetButtons(layout,values);
@@ -537,24 +545,30 @@ function resizeGrid() {
   selectCell(Math.min(selected.row, grid.rows - 1), Math.min(selected.column, grid.columns - 1));
 }
 
-async function exportGrid() {
+async function exportPart(kind, stl, values, label, format) {
+  if(format==='stl') return new Uint8Array(stl);
+  const {export3MF}=await import('./export-3mf.js');
+  return export3MF([{kind,stl,values,label}]);
+}
+
+async function exportGrid(format) {
   const { strToU8, zipSync } = await import('./vendor/fflate.js');
   const layout = gridLayout(grid);
   const files = {};
-  const memo = [t('Mřížka voštinového organizéru'), t('Řada 1 je nahoře. Sloupec A je vlevo. Každý STL tiskni samostatně.'), ''];
+  const memo = [t('Mřížka voštinového organizéru'), t('Řada 1 je nahoře. Sloupec A je vlevo. Každý STL tiskni samostatně.').replace('STL',format.toUpperCase()), ''];
   let pins;
   for (const cell of layout.cells) {
     progressPrefix = `${cell.label}: `;
     const parts = await ensureParts(cell.values);
-    files[`${cell.label}-${english?'module':'modul'}.stl`] = new Uint8Array(parts.module);
-    if (parts.tray) files[`${cell.label}-${english?'tray':'vanicka'}.stl`] = new Uint8Array(parts.tray);
+    files[`${cell.label}-${english?'module':'modul'}.${format}`] = await exportPart('module',parts.module,cell.values,cell.label,format);
+    if (parts.tray) files[`${cell.label}-${english?'tray':'vanicka'}.${format}`] = await exportPart('tray',parts.tray,cell.values,cell.label,format);
     pins ??= parts.pins;
     const { module_width: w, module_depth: d, module_height: h } = cell.values;
     memo.push(`${cell.label}: ${w} × ${d} × ${h} mm, ${parts.tray ? t('s vaničkou') : t('otevřená buňka')}`);
   }
   const pairs=layout.cells.reduce((sum,c)=>sum+joinedCorners(c,layout.cells).filter(Boolean).length,0);
   if (pairs) {
-    files[english?'four-pins.stl':'ctyri-cepy.stl'] = new Uint8Array(pins);
+    files[`${english?'four-pins':'ctyri-cepy'}.${format}`] = await exportPart('pins',pins,layout.cells[0].values,undefined,format);
     memo.push('', english ? `Print the four-pin set ${Math.ceil(pairs/2)}×.` : `Sadu čtyř čepů vytiskni ${Math.ceil(pairs/2)}×.`);
   }
   files[english?'layout.txt':'rozlozeni.txt'] = strToU8(memo.join('\n') + '\n');
@@ -571,8 +585,19 @@ for (const id of ['all','one']) byId(id).addEventListener('click',()=>{
   refresh(true);
 });
 loadCell();
+let colorFrame;
 form.addEventListener('input', event => {
-  persistCell(event.target.name || event.target.dataset.key);
+  const name=event.target.name || event.target.dataset.key;
+  if(Object.hasOwn(colorDefaults,name) && view!=='grid' && isGrid()) setScope(false);
+  persistCell(name);
+  if(Object.hasOwn(colorDefaults,name)){
+    if(!colorFrame) colorFrame=requestAnimationFrame(()=>{
+      colorFrame=undefined;
+      show();
+      update();
+    });
+    return;
+  }
   if (view === 'tray' && !readSettings().include_tray) view = 'assembly';
   refresh();
 });
@@ -644,7 +669,7 @@ function resetValues(values) {
   const keys=all
     ? (Object.keys(grid.spans??{}).length ? ['module_width','module_height'] : [])
     : (isGrid() ? ['module_width','module_height',...commonKeys] : []);
-  return {...defaults,...Object.fromEntries(keys.map(key=>[key,values[key]]))};
+  return {...editableDefaults,...Object.fromEntries(keys.map(key=>[key,values[key]]))};
 }
 
 function differs(values, target) {
@@ -658,10 +683,10 @@ function syncResetButtons(layout=gridLayout(grid), values=readSettings()) {
   const defaultsGrid=newGrid();
   const tray=byId('tray-position');
   const storedChanges=Object.values(grid.cells).some(cell=>Object.keys(cell).some(
-    key=>Object.hasOwn(defaults,key) && cell[key]!==defaults[key]));
+    key=>Object.hasOwn(editableDefaults,key) && cell[key]!==editableDefaults[key]));
   byId('reset-all').disabled=busy || !(changed || storedChanges ||
     grid.rows!==defaultsGrid.rows || grid.columns!==defaultsGrid.columns ||
-    grid.topologyEdited || Object.keys(grid.spans??{}).length || layout.cells.some(c=>differs(c.values,defaults)) ||
+    grid.topologyEdited || Object.keys(grid.spans??{}).length || layout.cells.some(c=>differs(c.values,editableDefaults)) ||
     grid.widths.some(width=>width!=null && width!==defaults.module_width) ||
     grid.heights.some(height=>height!=null && height!==defaults.module_height) ||
     selected.row!==0 || selected.column!==0 || !all || view!=='grid' ||
@@ -754,6 +779,54 @@ exportOptions.addEventListener('focusout',()=>queueMicrotask(()=>{
   if(exportOptions.matches(':popover-open')) refreshExportDescription();
 }));
 
+const formatButtons=[...document.querySelectorAll('[data-format]')];
+function syncExportFormat() {
+  for(const button of formatButtons) button.setAttribute('aria-pressed',button.dataset.format===exportFormat);
+  for(const button of exports){
+    if(['grid','scad'].includes(button.dataset.export)) continue;
+    button.querySelector('strong').textContent=exportFormat.toUpperCase();
+  }
+}
+for(const button of formatButtons) {
+  button.addEventListener('pointerenter',()=>{
+    hoveredExport=null;
+    describeExport(null);
+  });
+  button.onclick=()=>{
+    exportFormat=button.dataset.format;
+    try { localStorage.setItem('organizer-export-format',exportFormat); } catch {}
+    syncExportFormat();
+  };
+}
+syncExportFormat();
+
+async function downloadModel(key, format) {
+  const values=readSettings();
+  const label=cellLabel(selected.row,selected.column);
+  if(key==='grid') return exportGrid(format);
+  if(key==='scad')
+    return download(filenames.scad,makeSource(source,buildSettings(values)),'text/plain');
+
+  const mime=format==='3mf'?'model/3mf':'model/stl';
+  if(key==='assembled' || key==='cell-assembly'){
+    const entries=key==='assembled'?gridLayout(grid).cells:[{values,label,x:0,z:0}];
+    for(const entry of entries){
+      progressPrefix=entry.label+' · ';
+      entry.parts=await ensureParts(entry.values);
+    }
+    const name=key==='assembled'?(english?'assembled-grid':'sestavena-mrizka'):label+'-'+(english?'assembly':'sestava');
+    let data;
+    if(format==='3mf'){
+      const {export3MF}=await import('./export-3mf.js');
+      data=export3MF(assembledParts(entries));
+    } else data=gridSTL(entries);
+    return download(name+'.'+format,data,mime);
+  }
+  const parts=await ensureParts(values);
+  const name=english?key:filenames[key].replace(/\.stl$/,'');
+  download(name+'.'+format,await exportPart(key,parts[key],values,label,format),mime);
+}
+
 for (const button of exports) {
   const description=button.querySelector('small');
   description.id='export-description-'+button.dataset.export;
@@ -765,23 +838,9 @@ for (const button of exports) {
   button.addEventListener('click', () => {
     exportOptions.hidePopover();
     exportButton.focus();
-    const key = button.dataset.export;
-  run(async () => {
-    if (key === 'assembled') {
-      const entries=gridLayout(grid).cells;
-      for(const cell of entries){
-        progressPrefix=cell.label+' · ';
-        cell.parts=await ensureParts(cell.values);
-      }
-      download(english?'assembled-grid.stl':'sestavena-mrizka.stl',gridSTL(entries),'model/stl');
-    } else if (key === 'grid') await exportGrid();
-    else if (key === 'scad') download(filenames.scad, makeSource(source, buildSettings(readSettings())), 'text/plain');
-    else {
-      const parts = await ensureParts(readSettings());
-      download(english ? key+".stl" : filenames[key], parts[key], 'model/stl');
-      if (view !== 'grid') show(true);
-    }
-  }, key === 'grid' || key === 'assembled');
+    const key=button.dataset.export;
+    const format=exportFormat;
+    run(()=>downloadModel(key,format),key==='grid' || key==='assembled');
   });
 }
 

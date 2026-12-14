@@ -1,4 +1,10 @@
 const labels = {
+  "Barvy": "Colors",
+  "Rám": "Case",
+  "Formát": "Format",
+  "Sestavená buňka": "Selected assembly",
+  "Společný model vybrané buňky se zasunutou vaničkou.": "An assembled model of the selected cell with the tray inserted.",
+  "Samostatné díly celé mřížky ve zvoleném formátu a přehled rozložení.": "Individual parts for the full grid in the chosen format, plus a layout guide.",
   "Rozdělit": "Split",
   "Sloučit": "Merge",
   "Vedle sebe": "Side by side",

@@ -1,3 +1,4 @@
+import {colorChannels, partColor} from './colors.js';
 import { bindCellPointer } from './cell-pointer.js';
 const light = [0.35, -0.5, 0.79];
 
@@ -71,9 +72,10 @@ export function makeCanvasViewer(host, selectCell, openCell) {
     hitIds=selectable.length?new Uint8Array(width*height):null;
     for (const { points, normal, color, cell } of triangles) {
       const entry=selectable[cell-1];
-      const shade=.64+.36*Math.max(0,dot(normal,light));
-      const tint=entry && (entry===hovered?[201,249,233]:entry.selected?[248,215,126]:null);
-      const pixel=tint?(255<<24)|(Math.round(tint[2]*shade)<<16)|(Math.round(tint[1]*shade)<<8)|Math.round(tint[0]*shade):color;
+      const amount=entry && (entry===hovered ? .29 : entry.selected ? .16 : 0);
+      const lighten=channel=>Math.round(channel+(255-channel)*amount);
+      const pixel=amount ? (255<<24)|(lighten((color>>>16)&255)<<16)|
+        (lighten((color>>>8)&255)<<8)|lighten(color&255) : color;
       if (dot(normal, forward) <= .0001) continue;
       const uv = points.map(point => {
         const d = point.map((val, i) => val - center[i]);
@@ -124,13 +126,13 @@ export function makeCanvasViewer(host, selectCell, openCell) {
     for (const [index,{parts,values:v,x=0,z=0,active=true}] of entries.entries()) {
       const cell=view==='grid'?index+1:0;
       if (view !== 'tray')
-        groups.push(decode(parts.module, (a, b, c) => [a+x, v.module_depth-c, b+z], [119, 191, 186],cell));
+        groups.push(decode(parts.module, (a, b, c) => [a+x, v.module_depth-c, b+z], colorChannels(partColor(v,'module')),cell));
       if (view !== 'module' && parts.tray) {
         const t = v.panel_thickness;
         const convert = view !== 'tray'
           ? (a, b, c) => [a+x+t+v.tray_side_clearance, b-(active ? v.module_depth*extension : 0), c+z+t+v.socket_depth+.3]
           : (a, b, c) => [a, b, c];
-        groups.push(decode(parts.tray, convert, [255, 171, 106],cell));
+        groups.push(decode(parts.tray, convert, colorChannels(partColor(v,'tray')),cell));
       }
     }
     triangles = groups.flat();

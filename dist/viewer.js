@@ -1,3 +1,4 @@
+import {partColor} from './colors.js';
 import * as THREE from 'three';
 import { OrbitControls } from './vendor/OrbitControls.js';
 import { bindCellPointer } from './cell-pointer.js';
@@ -27,20 +28,16 @@ export function makeViewer(host, selectCell, openCell) {
 
   const model = new THREE.Group();
   scene.add(model);
-  const shellMaterial = new THREE.MeshStandardMaterial({ color: 0x78beb9, roughness: .8 });
-  const trayMaterial = new THREE.MeshStandardMaterial({ color: 0xffae70, roughness: .8 });
   const bounds = new THREE.Box3();
   const center = new THREE.Vector3();
   const size = new THREE.Vector3();
 
-  const selectedMaterial = new THREE.MeshStandardMaterial({color:0xf8d77e,roughness:.8});
-  const hoverMaterial = new THREE.MeshStandardMaterial({color:0xc9f9e9,roughness:.8});
   const mouse = new THREE.Vector2(), raycaster = new THREE.Raycaster(), point = new THREE.Vector3();
   let selectable=[], hovered=null;
   function paint() {
     for(const mesh of model.children) {
-      const {cell,base}=mesh.userData;
-      mesh.material=cell && cell===hovered ? hoverMaterial : cell?.selected ? selectedMaterial : base;
+      const {cell}=mesh.userData;
+      mesh.material.emissiveIntensity=cell && cell===hovered ? .42 : cell?.selected ? .19 : 0;
     }
   }
   bindCellPointer(renderer.domElement,event=>{
@@ -77,6 +74,7 @@ export function makeViewer(host, selectCell, openCell) {
     for (const mesh of [...model.children]) {
       model.remove(mesh);
       mesh.geometry.dispose();
+      mesh.material.dispose();
     }
     selectable=[];
     hovered=null;
@@ -91,17 +89,19 @@ export function makeViewer(host, selectCell, openCell) {
         // Restore the casing's upright orientation from its back-down print orientation.
         geometry.rotateX(Math.PI / 2);
         geometry.translate(0, depth, 0);
-        const shell = new THREE.Mesh(geometry, shellMaterial);
+        const material=new THREE.MeshStandardMaterial({color:partColor(values,'module'),roughness:.8,emissive:0xc9f9e9,emissiveIntensity:0});
+        const shell = new THREE.Mesh(geometry, material);
         shell.position.set(x, 0, z);
-        shell.userData={cell,base:shellMaterial};
+        shell.userData={cell};
         model.add(shell);
         if(cell) selectable.push({cell,box:new THREE.Box3(
           new THREE.Vector3(x,0,z),new THREE.Vector3(x+values.module_width,depth,z+values.module_height))});
       }
       if (view !== 'module' && parts.tray) {
-        const tray = new THREE.Mesh(parseGeometry(parts.tray), trayMaterial);
+        const material=new THREE.MeshStandardMaterial({color:partColor(values,'tray'),roughness:.8,emissive:0xc9f9e9,emissiveIntensity:0});
+        const tray = new THREE.Mesh(parseGeometry(parts.tray), material);
         if (view !== 'tray') tray.position.set(x + wall + clearance, active ? -depth * extension : 0, z + wall + socket + .3);
-        tray.userData={cell,base:trayMaterial};
+        tray.userData={cell};
         model.add(tray);
         if(cell && active && extension>0){
           tray.updateMatrixWorld(true);
