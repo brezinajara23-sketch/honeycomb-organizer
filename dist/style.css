@@ -203,7 +203,7 @@ html[lang=en] .mixed::after {content:"Mixed"}
 .layout-toolbar-group label {display:flex;align-items:center;gap:.25rem;font-size:.81rem}
 .layout-toolbar-group select {min-width:3rem;margin:0;padding:.24rem 1rem .24rem .35rem;font-size:.82rem}
 #layout-title {white-space:nowrap}
-#printer {display:inline-flex;align-items:center;gap:.32rem;background:none;margin-inline-start:auto}
+#printer {background:none;margin-inline-start:auto}
 .toolbar-note {width:100%;margin:0;color:var(--muted);font-size:.77rem}
 .toolbar-note:empty {display:none}
 .keyboard-cell-picker {width:min(24rem,100%);margin:0}
