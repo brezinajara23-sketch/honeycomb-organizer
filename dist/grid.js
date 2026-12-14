@@ -104,6 +104,15 @@ export function changeTopology(grid, selected, action) {
     }
     cells.splice(index,1,a,b);
   }
+  // Joining across an unused boundary frees its row or column for later splits.
+  for(let edge=sizes.length-1;edge>0;edge--) {
+    if(cells.some(cell=>cell[position]===edge)) continue;
+    sizes.splice(edge-1,2,sizes[edge-1]+sizes[edge]);
+    for(const cell of cells) {
+      if(cell[position]>edge) cell[position]--;
+      else if(cell[position]+cell[span]>edge) cell[span]--;
+    }
+  }
   const next={...grid,[span]:sizes.length,[axis+'s']:sizes,spans:{},cells:{}};
   for(const cell of cells) {
     const id=key(cell.row,cell.column);

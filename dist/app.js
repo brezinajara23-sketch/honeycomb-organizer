@@ -177,11 +177,11 @@ function persistCell(name) {
 }
 
 try {
-  viewer = makeViewer(byId('viewport'));
+  viewer = makeViewer(byId('viewport'), pickCell);
 } catch {
   const host = byId('viewport');
   try {
-    viewer = makeCanvasViewer(host);
+    viewer = makeCanvasViewer(host,pickCell);
   } catch {
     host.textContent = t('3D náhled tu není dostupný. Model můžeš stáhnout.');
     byId('home-camera').disabled = true;
@@ -333,7 +333,7 @@ function show(shouldFrame = false) {
     return drafts.get(key);
   }
   const entries = view === 'grid'
-    ? layout.cells.map(cell => ({ ...cell, active: all || isSelected(cell), parts: partsFor(cell.values) }))
+    ? layout.cells.map(cell => ({ ...cell, active: all || isSelected(cell), selected: !all && isSelected(cell), parts: partsFor(cell.values) }))
     : [{ values, parts: partsFor(values) }];
   const { module_width, module_depth, module_height, panel_thickness,
           tray_side_clearance, tray_back_clearance, tray_height } = values;
@@ -472,13 +472,19 @@ async function run(action, fullGrid = false) {
   }
 }
 
-function selectCell(row, column) {
+function pickCell(cell) {
+  if(busy || view!=='grid' || !gridLayout(grid).cells.some(c=>c.row===cell.row && c.column===cell.column)) return;
+  setScope(false);
+  selectCell(cell.row,cell.column,false);
+}
+
+function selectCell(row, column, reframe = true) {
   if (busy) return;
   selected = { row, column };
   loadCell();
   if (view === 'tray' && !readSettings().include_tray) view = 'assembly';
 
-  refresh(true);
+  refresh(reframe);
 }
 
 for(const button of document.querySelectorAll('[data-topology]'))

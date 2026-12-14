@@ -1,6 +1,12 @@
 # Changelog
 
- 
+
+## 0.0.3
+
+- Highlight cells on hover and select them directly in the 3D grid preview.
+- Keep camera position when selecting a cell and preserve orbit and pinch gestures.
+- Reclaim unused grid tracks when cells merge.
+
 ## 0.0.2
 
 - Split a selected cell horizontally or vertically, or merge it with an adjacent cell.

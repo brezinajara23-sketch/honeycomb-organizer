@@ -1,6 +1,7 @@
+import { bindCellPointer } from './cell-pointer.js';
 const light = [0.35, -0.5, 0.79];
 
-function decode(buffer, convert, color) {
+function decode(buffer, convert, color, cell) {
   const view = buffer instanceof Float32Array ? null : new DataView(buffer);
   const count = view ? view.getUint32(80, true) : buffer.length / 9;
   const triangles = [];
@@ -17,14 +18,14 @@ function decode(buffer, convert, color) {
     const normal = cross.map(n => n / length);
     const shade = .64 + .36 * Math.max(0, dot(normal, light));
     const [red, green, blue] = color.map(n => Math.round(n * shade));
-    triangles.push({ points, normal, color: (255 << 24) | (blue << 16) | (green << 8) | red });
+    triangles.push({ points, normal, cell, color: (255 << 24) | (blue << 16) | (green << 8) | red });
   }
   return triangles;
 }
 
 const dot = (a, b) => a[0]*b[0] + a[1]*b[1] + a[2]*b[2];
 
-export function makeCanvasViewer(host) {
+export function makeCanvasViewer(host, selectCell) {
   const canvas = document.createElement('canvas');
   host.append(canvas);
   const context = canvas.getContext('2d');
@@ -32,6 +33,20 @@ export function makeCanvasViewer(host) {
   let triangles = [];
   let center = [0, 0, 0], diameter = 1, yaw = .63, pitch = .52, zoom = 1;
   let queued = false;
+  let hitIds=null, selectable=[], hovered=null;
+  bindCellPointer(canvas,event=>{
+    if(!selectable.length || !hitIds) return null;
+    const rect=canvas.getBoundingClientRect();
+    const x=Math.floor((event.clientX-rect.left)*canvas.width/rect.width);
+    const y=Math.floor((event.clientY-rect.top)*canvas.height/rect.height);
+    if(x<0 || y<0 || x>=canvas.width || y>=canvas.height) return null;
+    return selectable[hitIds[y*canvas.width+x]-1]??null;
+  },cell=>{
+    if(hovered===cell) return;
+    hovered=cell;
+    canvas.style.cursor=cell?'pointer':'';
+    schedule();
+  },selectCell);
 
   function draw() {
     queued = false;
@@ -53,7 +68,12 @@ export function makeCanvasViewer(host) {
     const cy = Math.cos(yaw), sy = Math.sin(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch);
     const forward = [sy * cp, -cy * cp, sp], right = [cy, sy, 0], up = [-sy * sp, cy * sp, cp];
     const scale = Math.min(width, height) * 1.07 * zoom / diameter;
-    for (const { points, normal, color } of triangles) {
+    hitIds=selectable.length?new Uint8Array(width*height):null;
+    for (const { points, normal, color, cell } of triangles) {
+      const entry=selectable[cell-1];
+      const shade=.64+.36*Math.max(0,dot(normal,light));
+      const tint=entry && (entry===hovered?[201,249,233]:entry.selected?[248,215,126]:null);
+      const pixel=tint?(255<<24)|(Math.round(tint[2]*shade)<<16)|(Math.round(tint[1]*shade)<<8)|Math.round(tint[0]*shade):color;
       if (dot(normal, forward) <= .0001) continue;
       const uv = points.map(point => {
         const d = point.map((val, i) => val - center[i]);
@@ -78,7 +98,8 @@ export function makeCanvasViewer(host) {
           const index = y*width+x;
           if (depth <= depths[index]) continue;
           depths[index] = depth;
-          pixels[index] = color;
+          pixels[index] = pixel;
+          if(hitIds) hitIds[index]=cell;
         }
       }
     }
@@ -96,15 +117,20 @@ export function makeCanvasViewer(host) {
 
   function show(entries, view, shouldFrame, extension) {
     const groups = [];
-    for (const { parts, values: v, x = 0, z = 0, active = true } of entries) {
+    hitIds=null;
+    hovered=null;
+    canvas.style.cursor='';
+    selectable=view==='grid'?entries:[];
+    for (const [index,{parts,values:v,x=0,z=0,active=true}] of entries.entries()) {
+      const cell=view==='grid'?index+1:0;
       if (view !== 'tray')
-        groups.push(decode(parts.module, (a, b, c) => [a+x, v.module_depth-c, b+z], [119, 191, 186]));
+        groups.push(decode(parts.module, (a, b, c) => [a+x, v.module_depth-c, b+z], [119, 191, 186],cell));
       if (view !== 'module' && parts.tray) {
         const t = v.panel_thickness;
         const convert = view !== 'tray'
           ? (a, b, c) => [a+x+t+v.tray_side_clearance, b-(active ? v.module_depth*extension : 0), c+z+t+v.socket_depth+.3]
           : (a, b, c) => [a, b, c];
-        groups.push(decode(parts.tray, convert, [255, 171, 106]));
+        groups.push(decode(parts.tray, convert, [255, 171, 106],cell));
       }
     }
     triangles = groups.flat();

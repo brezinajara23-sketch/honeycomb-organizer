@@ -24,3 +24,13 @@ test('incompatible neighbor cannot be merged',()=>{
   const next=changeTopology(newGrid(),first,'split-down');
   assert.equal(changeTopology(next,first,'merge-right'),null);
 });
+test('unused tracks are reclaimed after a split and merge',()=>{
+  let grid=newGrid();
+  for(let i=0;i<4;i++){
+    grid=changeTopology(grid,first,'split-right');
+    assert.equal(grid.columns,3);
+    grid=changeTopology(grid,first,'merge-right');
+    assert.equal(grid.columns,2);
+  }
+  assert.equal(gridLayout(grid).width,280);
+});
