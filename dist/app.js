@@ -1,3 +1,4 @@
+import {defaultBuildVolume, validBuildVolume, fitsBuildVolume, printPartDimensions} from './printer-fit.js';
 import {gridSTL} from './grid-stl.js';
 import {bindLanguage,english,t} from './language.js';
 import { draft } from './draft.js';
@@ -14,6 +15,11 @@ const byId = id => document.getElementById(id);
 const form = byId('parameters');
 const status = byId('status');
 const fit = byId('fit');
+let buildVolume=defaultBuildVolume;
+try {
+  const savedVolume=JSON.parse(localStorage.getItem('organizer-printer-volume'));
+  if(validBuildVolume(savedVolume)) buildVolume=savedVolume;
+} catch {}
 const renderButton = byId('render');
 const exports = [...document.querySelectorAll('[data-export]')];
 const views = [...document.querySelectorAll('[data-view]')];
@@ -215,11 +221,14 @@ function refreshGrid(layout) {
   });
   const custom = Object.keys(grid.spans??{}).length>0;
   rowControl.disabled = colControl.disabled = busy || custom;
+  const needsPicker=!viewer || layout.cells.some(cell=>validate(cell.values));
+  container.classList.toggle('needs-picker',needsPicker);
+  container.hidden=layout.cells.length<=1;
   byId('topology-note').textContent = custom
     ? (english ? 'Split spanning cells before changing row or column counts.' : 'Před změnou počtu řádků nebo sloupců rozděl buňky přes více polí.')
-    : (english ? 'Select a cell to split it or merge it with a neighbor.' : 'Vyber buňku, kterou chceš rozdělit nebo sloučit se sousední.');
+    : isGrid() && all ? t(needsPicker?'Výběr buněk je dostupný pod lištou.':'Vyber buňku kliknutím v náhledu.') : '';
   for(const button of document.querySelectorAll('[data-topology]'))
-    button.disabled=busy || all || !changeTopology(grid,selected,button.dataset.topology);
+    button.disabled=busy || (all && layout.cells.length>1) || !changeTopology(grid,selected,button.dataset.topology);
   const dimensions = [layout.width, layout.depth, layout.height].map(n => pretty.format(n));
   byId('grid-dimensions').textContent = `${dimensions.join(' × ')} mm${isGrid() ? (english?' overall':' celkem') : ''}`;
   byId('grid-note').hidden = !isGrid() || all;
@@ -312,10 +321,7 @@ function update(message) {
   status.textContent = message || warning ||
     (!source ? t('Načítám model…') : dirty ? (held.size ? t('Po uvolnění dopočítám přesný model.') : t('Počítám přesný model…')) : t('Náhled odpovídá aktuálním rozměrům.'));
   status.classList.toggle('warning', !!warning);
-  const exceeds = layout.cells.some(({ values: v }) => [v.module_width, v.module_depth, v.module_height].some(n => n > 180));
-  fit.textContent = issue ? '' : exceeds ? 'Některý modul přesahuje tiskový prostor A1 mini (180 × 180 × 180 mm).'
-    : t('Jednotlivé moduly se rozměrově vejdou na A1 mini.');
-  fit.classList.toggle('warning', exceeds);
+  warnPrintFit(layout);
   refreshGrid(layout);
   syncViewButtons(values);
 }
@@ -510,10 +516,11 @@ function selectCell(row, column, reframe = true) {
 
 for(const button of document.querySelectorAll('[data-topology]'))
   button.addEventListener('click',()=>{
-    if(busy || all) return;
+    if(busy || (all && gridLayout(grid).cells.length>1)) return;
     const next=changeTopology(grid,selected,button.dataset.topology);
     if(!next) return;
     grid=next;
+    setScope(false);
     rowControl.value=grid.rows;
     colControl.value=grid.columns;
     view='grid';
@@ -574,6 +581,45 @@ form.addEventListener('submit', event => {
 });
 rowControl.addEventListener('change', resizeGrid);
 colControl.addEventListener('change', resizeGrid);
+const printerDialog=byId('printer-dialog');
+const printerForm=byId('printer-form');
+byId('printer').onclick=()=>{
+  ['x','y','z'].forEach((axis,index)=>printerForm.elements[axis].value=buildVolume[index]);
+  printerDialog.showModal();
+};
+byId('cancel-printer').onclick=()=>printerDialog.close();
+printerForm.addEventListener('submit',event=>{
+  event.preventDefault();
+  const values=['x','y','z'].map(axis=>printerForm.elements[axis].valueAsNumber);
+  if(!validBuildVolume(values)) return;
+  buildVolume=values;
+  try { localStorage.setItem('organizer-printer-volume',JSON.stringify(buildVolume)); } catch {}
+  printerDialog.close();
+  warnPrintFit(gridLayout(grid));
+});
+
+function warnPrintFit(layout) {
+  const cases=[], trays=[];
+  let pins=false;
+  for(const cell of layout.cells) {
+    if(validate(cell.values)) continue;
+    const sizes=printPartDimensions(cell.values);
+    if(!fitsBuildVolume(sizes.case,buildVolume)) cases.push(cell.label);
+    if(sizes.tray && !fitsBuildVolume(sizes.tray,buildVolume)) trays.push(cell.label);
+    if(joinedCorners(cell,layout.cells).some(Boolean) && !fitsBuildVolume(sizes.pins,buildVolume)) pins=true;
+  }
+  const parts=[
+    cases.length && (english?'cases ':'moduly ')+cases.join(', '),
+    trays.length && (english?'trays ':'vaničky ')+trays.join(', '),
+    pins && (english?'pin set':'sada čepů'),
+  ].filter(Boolean);
+  fit.classList.toggle('warning',parts.length>0);
+  fit.textContent=parts.length
+    ? (english?'Exceeds your printer’s build volume: ':'Přesahuje tiskový prostor: ')+parts.join(' · ')
+    : '';
+  byId('printer').classList.toggle('warning',parts.length>0);
+}
+
 const confirmReset = byId('reset-confirm');
 byId('reset-all').onclick = () => confirmReset.showModal();
 byId('cancel-reset').onclick = () => confirmReset.close();

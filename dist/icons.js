@@ -1,4 +1,9 @@
 const paths = {
+  'split-x': '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M12 5v14"/>',
+  'split-y': '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 12h18"/>',
+  'arrow-right': '<path d="M4 12h15m-6-6 6 6-6 6"/>',
+  'arrow-down': '<path d="M12 4v15m-6-6 6 6 6-6"/>',
+  printer: '<path d="M6 9V3h12v6M6 17H3V9h18v8h-3M6 14h12v7H6zM17 11h1"/>',
   sliders: '<path d="M4 6h7m4 0h5M4 12h3m4 0h9M4 18h11m4 0h1"/><circle cx="13" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/>',
   cell: '<rect x="4" y="4" width="16" height="16" rx="3"/><rect x="9" y="9" width="6" height="6" rx="1"/>',
   grid: '<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 12h18M12 3v18"/>',

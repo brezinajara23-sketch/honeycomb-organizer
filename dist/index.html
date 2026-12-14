@@ -55,29 +55,50 @@
       </div>
       <p id="scope-note" class="visually-hidden"></p>
     </div>
+    <div class="edit-toolbar-group layout-toolbar-group" role="group" aria-labelledby="layout-title" aria-describedby="topology-note">
+      <span class="edit-toolbar-label" id="layout-title">Rozložení</span>
+      <div class="layout-controls">
+        <label><span>Sloupce</span><select id="grid-columns" aria-label="Sloupce"></select></label>
+        <label><span>Řady</span><select id="grid-rows" aria-label="Řady"></select></label>
+      </div>
+    </div>
+    <div class="edit-toolbar-group" role="group" aria-labelledby="split-title">
+      <span id="split-title" class="edit-toolbar-label">Rozdělit</span>
+      <div class="edit-toolbar-options">
+        <button type="button" data-topology="split-right" data-icon="split-x">Vedle sebe</button>
+        <button type="button" data-topology="split-down" data-icon="split-y">Nad sebe</button>
+      </div>
+    </div>
+    <div class="edit-toolbar-group" role="group" aria-labelledby="merge-title">
+      <span id="merge-title" class="edit-toolbar-label">Sloučit</span>
+      <div class="edit-toolbar-options">
+        <button type="button" data-topology="merge-right" data-icon="arrow-right">Doprava</button>
+        <button type="button" data-topology="merge-down" data-icon="arrow-down">Dolů</button>
+      </div>
+    </div>
+    <button id="printer" type="button" data-icon="printer">Tiskárna</button>
+    <p id="topology-note" class="toolbar-note"></p>
+    <p id="grid-dimensions" class="visually-hidden"></p>
+    <p id="grid-note" class="visually-hidden" hidden>Šířka platí pro sloupec, výška pro řadu. Hloubku a čepy sdílejí všechny buňky.</p>
+    <div id="grid-cells" class="grid-cells keyboard-cell-picker" role="group" aria-label="Buňky mřížky"></div>
   </section>
+  <dialog id="printer-dialog" aria-labelledby="printer-title">
+    <h2 id="printer-title">Tiskový prostor</h2>
+    <p>Maximální rozměry tiskového prostoru v milimetrech. Kontrolují se jednotlivé díly v tiskové orientaci.</p>
+    <form id="printer-form">
+      <div class="printer-dimensions">
+        <label>X<input type="number" step="any" min="1" name="x" required></label>
+        <label>Y<input type="number" step="any" min="1" name="y" required></label>
+        <label>Z<input type="number" step="any" min="1" name="z" required></label>
+      </div>
+      <div class="resets">
+        <button id="cancel-printer" type="button">Zrušit</button>
+        <button class="primary" type="submit">Uložit</button>
+      </div>
+    </form>
+  </dialog>
   <main>
     <aside class="settings">
-      <section class="layout" aria-labelledby="layout-title">
-        <h2 id="layout-title">Rozložení</h2>
-        <div class="layout-controls">
-          <label><span>Sloupce</span><select id="grid-columns" aria-label="Sloupce"></select></label>
-          <label><span>Řady</span><select id="grid-rows" aria-label="Řady"></select></label>
-        </div>
-        <div id="grid-cells" class="grid-cells" aria-label="Buňky mřížky"></div>
-        <p id="grid-dimensions" class="grid-dimensions"></p>
-        <p id="grid-note" class="grid-dimensions" hidden>Šířka platí pro sloupec, výška pro řadu. Hloubku a čepy sdílejí všechny buňky.</p>
-        <section class="topology" aria-labelledby="topology-title">
-          <h3 id="topology-title">Dělení a slučování</h3>
-          <div class="topology-actions">
-            <button type="button" data-topology="split-right">Rozdělit vedle sebe</button>
-            <button type="button" data-topology="split-down">Rozdělit nad sebe</button>
-            <button type="button" data-topology="merge-right">Sloučit doprava</button>
-            <button type="button" data-topology="merge-down">Sloučit dolů</button>
-          </div>
-          <p id="topology-note" class="grid-dimensions"></p>
-        </section>
-      </section>
       <form id="parameters" novalidate aria-label="Parametry modelu">
         <h2 id="cell-title">Buňka A1</h2>
       </form>
@@ -113,7 +134,7 @@
           </label><span>Tažením otočíš · kolečkem nebo gestem přiblížíš</span></div>
       </div>
       <div class="actions">
-        <div class="state"><span id="status" role="status" aria-live="polite">Načítám model…</span><span id="fit"></span></div>
+        <div class="state"><span id="status" role="status" aria-live="polite">Načítám model…</span><span id="fit" aria-live="polite"></span></div>
         <button id="render" hidden type="button" class="primary" disabled>Zkusit znovu</button>
       </div>
     </section>

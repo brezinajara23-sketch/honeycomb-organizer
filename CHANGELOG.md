@@ -1,6 +1,12 @@
 # Changelog
 
 
+## 0.0.7
+
+- Move row, column, split, and merge controls into the top toolbar.
+- Select cells directly in the preview, with a fallback picker for keyboard access.
+- Add configurable printer build volume and per-part fit warnings.
+
 ## 0.0.6
 
 - Move settings and edit scope into a top toolbar with icons and labels.
