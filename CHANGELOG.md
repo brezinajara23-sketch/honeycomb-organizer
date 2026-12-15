@@ -1,6 +1,11 @@
 # Changelog
 
 
+## 0.0.10
+
+- Place stacking sockets on the top, bottom, or both faces.
+- Export assembled pins only where opposite sockets align.
+
 ## 0.0.9
 
 - Make stacking pins and tray guides optional, per cell or across the grid.

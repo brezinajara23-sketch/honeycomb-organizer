@@ -43,6 +43,7 @@ const readSettings = () => ({
   tray_hole_shape: form.elements.tray_hole_shape.value,
   include_tray: form.elements.include_tray.checked,
   include_pins: form.elements.include_pins.checked,
+  pin_side: form.elements.pin_side.value,
   include_guides: form.elements.include_guides.checked,
   ...Object.fromEntries(panelKeys.map(key => [key, form.elements[key].checked])),
 });
@@ -134,6 +135,18 @@ for (const [index, [title, open, rows]] of sections.entries()) {
       toggle.innerHTML=`<input type="checkbox" name="${name}">${icon(symbol)} ${label}`;
       list.append(toggle);
     }
+  }
+  if (index === 3) {
+    const location=document.createElement('label');
+    location.className='shape-picker';
+    location.dataset.feature='pins';
+    location.innerHTML=`<span class="field-label">${icon('pins')}<span>Strana pro čepy</span></span>
+      <select name="pin_side">
+        <option value="both">Na obou stranách</option>
+        <option value="top">Jen nahoře</option>
+        <option value="bottom">Jen dole</option>
+      </select>`;
+    list.append(location);
   }
   if (index === 1 || index === 2) {
     const isTray = index === 2;

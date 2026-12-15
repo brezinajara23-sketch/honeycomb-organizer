@@ -1,4 +1,9 @@
 const labels = {
+  "Strana pro čepy": "Socket side",
+  "Na obou stranách": "On both sides",
+  "Jen nahoře": "Top only",
+  "Jen dole": "Bottom only",
+  "Vyber stranu pro čepy.": "Select a side for the stacking sockets.",
   "Stohovací čepy": "Stacking pins",
   "Vodítka vaničky": "Tray guides",
   "Barvy": "Colors",

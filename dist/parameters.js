@@ -58,6 +58,7 @@ export const defaults = {
   tray_hole_shape: 'same',
   include_tray: true,
   include_pins: true,
+  pin_side: 'both',
   include_guides: true,
   ...Object.fromEntries(panelKeys.map(key => [key, false])),
 };
@@ -66,16 +67,19 @@ export const topClearance = 0.6;
 
 export const pinFields = new Set(['corner_width','socket_depth','pin_diameter','pin_hole_diameter','pin_length']);
 export const hasPins = v => v.include_pins !== false;
+export const hasTopSockets = v => hasPins(v) && v.pin_side!=='bottom';
+export const hasBottomSockets = v => hasPins(v) && v.pin_side!=='top';
 export const hasGuides = v => v.include_guides !== false;
-export const cornerClearance = v => v.panel_thickness + (hasPins(v) ? v.socket_depth : 0);
+const bottomClearance = v => v.panel_thickness + (hasBottomSockets(v) ? v.socket_depth : 0);
 
 export function trayBaseHeight(v) {
-  if(!hasGuides(v)) return cornerClearance(v);
-  return hasPins(v) ? cornerClearance(v) + .3 : v.panel_thickness + 1.2;
+  if(!hasGuides(v)) return bottomClearance(v);
+  return hasBottomSockets(v) ? bottomClearance(v) + .3 : v.panel_thickness + 1.2;
 }
 
 export function maximumTrayHeight(v) {
-  return v.module_height - cornerClearance(v) - trayBaseHeight(v) - topClearance;
+  const ceiling = v.panel_thickness + (hasTopSockets(v) ? v.socket_depth : 0);
+  return v.module_height - ceiling - trayBaseHeight(v) - topClearance;
 }
 
 export function validate(v) {
@@ -93,6 +97,8 @@ export function validate(v) {
     ? Math.min(width, depth, v.tray_height) : Math.min(v.module_width, v.module_depth, v.module_height);
   const clearance = Math.min(v.tray_height, width / 2);
 
+  if (hasPins(v) && v.pin_side!==undefined && !['both','top','bottom'].includes(v.pin_side))
+    return ['pin_side', t('Vyber stranu pro čepy.')];
   if (!Object.hasOwn(holeShapes, v.hole_shape))
     return ['hole_shape', t('Vyber tvar otvorů.')];
   if (v.include_tray && v.tray_hole_shape !== 'same' && !Object.hasOwn(holeShapes, v.tray_hole_shape))

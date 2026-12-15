@@ -38,3 +38,25 @@ test('draft removes the corresponding geometry and SCAD export preserves both sw
   assert.match(scad,/include_pins = false/);
   assert.match(scad,/include_guides = false/);
 });
+
+test('top and bottom socket options match only across facing sides',()=>{
+  const grid=newGrid();
+  editProperty(grid,'pin_side','top');
+  let {cells}=gridLayout(grid);
+  assert.deepEqual(joinedCorners(cells[0],cells),[false,false]);
+  updateCell(grid,0,0,{...cellSettings(grid,0,0),pin_side:'bottom'});
+  cells=gridLayout(grid).cells;
+  assert.deepEqual(joinedCorners(cells[0],cells),[true,true]);
+  updateCell(grid,1,0,{...cellSettings(grid,1,0),pin_side:'bottom'});
+  cells=gridLayout(grid).cells;
+  assert.deepEqual(joinedCorners(cells[0],cells),[false,false]);
+});
+
+test('one-sided sockets reduce tray clearance only on their own side',()=>{
+  const base={...defaults,include_guides:false};
+  const top={...base,pin_side:'top'},bottom={...base,pin_side:'bottom'};
+  assert.equal(trayBaseHeight(top),defaults.panel_thickness);
+  assert.equal(trayBaseHeight(bottom),defaults.panel_thickness+defaults.socket_depth);
+  assert.equal(maximumTrayHeight(top),maximumTrayHeight(bottom));
+  assert(maximumTrayHeight(top)>maximumTrayHeight(base));
+});
