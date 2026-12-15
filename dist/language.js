@@ -1,4 +1,11 @@
 const labels = {
+  "Soubory v ZIPu": "Files in ZIP",
+  "Samostatné díly": "Individual parts",
+  "Rám buňky": "Cell frame",
+  "Panely vedle sebe · beta": "Panels side by side · beta",
+  "Panely zvlášť · beta": "Separate panels · beta",
+  "Díly a plán mřížky": "Parts and grid layout",
+
   "Všechny díly vedle sebe včetně kopií. V 3MF jsou samostatné objekty, STL rozděl ve sliceru. Rozlož na tiskové plochy.": "All parts and copies side by side. Separate objects in 3MF. Split STL in the slicer. Arrange across print beds.",
   "Mřížka · panely v jednom souboru": "Grid · panels in one file",
   "Buňka · panely v jednom souboru": "Cell · panels in one file",

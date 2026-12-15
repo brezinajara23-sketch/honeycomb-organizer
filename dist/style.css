@@ -253,3 +253,10 @@ button[data-icon] > .icon {width:1.15rem;height:1.15rem;pointer-events:none}
 .pin-side-options input {width:auto;accent-color:var(--accent)}
 .pin-side-actions {grid-column:1 / -1;display:flex;gap:.35rem;flex-wrap:wrap}
 .pin-side-actions button {font-size:.77rem;min-height:1.9rem}
+.export-switch {position:sticky;top:-.35rem;z-index:1;background:var(--panel);padding-top:.35rem}
+#export-options .export-format:first-child button {flex:1;text-align:center;font-weight:650;min-height:2.2rem}
+.export-group {margin:0;padding:.1rem .15rem .25rem;border:0}
+.export-group + .export-group {border-top:1px solid var(--line)}
+.export-group h3 {margin:.44rem .3rem;color:var(--muted);font-size:.72rem;letter-spacing:.07em;text-transform:uppercase}
+.export-group:not(:has(button:not([hidden]))) {display:none}
+#export-options [data-export=scad] {margin-top:.25rem}

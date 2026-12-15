@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.0.15
+
+- Group exports by grid, selected cell and individual parts under 3MF, STL and ZIP controls.
+- Remember the archive preference and offer both 3MF and STL inside ZIPs.
+
 ## 0.0.14
 
 - Export a flat cell or shared grid in a single file alongside the existing ZIP options.

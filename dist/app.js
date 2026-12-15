@@ -15,8 +15,9 @@ import { makeCanvasViewer } from './canvas-viewer.js';
 const byId = id => document.getElementById(id);
 const form = byId('parameters');
 const editableDefaults={...defaults,...colorDefaults};
-let exportFormat='stl';
+let exportFormat='stl', zipMode=false;
 try {
+  zipMode=localStorage.getItem('organizer-export-zip')==='true';
   if(localStorage.getItem('organizer-export-format')==='3mf') exportFormat='3mf';
 } catch {}
 const status = byId('status');
@@ -822,23 +823,38 @@ exportOptions.addEventListener('focusout',()=>queueMicrotask(()=>{
   if(exportOptions.matches(':popover-open')) refreshExportDescription();
 }));
 
-const formatButtons=[...document.querySelectorAll('[data-format]')];
+const formatButtons=[...exportOptions.querySelectorAll('[data-format],[data-inner]')];
 function syncExportFormat() {
-  for(const button of formatButtons) button.setAttribute('aria-pressed',button.dataset.format===exportFormat);
-  for(const button of exports){
-    if(['grid','scad','panels','panel-grid'].includes(button.dataset.export)) continue;
-    button.querySelector('strong').textContent=exportFormat.toUpperCase();
+  const active=zipMode?'zip':exportFormat;
+  for(const button of formatButtons){
+    const {format,inner}=button.dataset;
+    button.setAttribute('aria-pressed',inner?inner===exportFormat:format===active);
   }
+  byId('zip-format').hidden=!zipMode;
+  for(const group of exportOptions.querySelectorAll('[data-output]'))
+    group.hidden=group.dataset.output!==(zipMode?'zip':'file');
+  for(const badge of exportOptions.querySelectorAll('[data-output="file"] strong'))
+    badge.textContent=exportFormat.toUpperCase();
 }
-for(const button of formatButtons) {
-  button.addEventListener('pointerenter',()=>{
+exportOptions.addEventListener('pointerover',event=>{
+  if(!event.target.closest('[data-export]')){
     hoveredExport=null;
     describeExport(null);
-  });
+  }
+});
+for(const button of formatButtons) {
   button.onclick=()=>{
-    exportFormat=button.dataset.format;
-    try { localStorage.setItem('organizer-export-format',exportFormat); } catch {}
+    const {format,inner}=button.dataset;
+    zipMode=!!inner || format==='zip';
+    if(inner || !zipMode) exportFormat=inner || format;
+    try {
+      localStorage.setItem('organizer-export-format',exportFormat);
+      localStorage.setItem('organizer-export-zip',String(zipMode));
+    } catch {}
     syncExportFormat();
+    exportOptions.scrollTop=0;
+    hoveredExport=null;
+    describeExport(null);
   };
 }
 syncExportFormat();
