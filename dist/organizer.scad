@@ -24,8 +24,10 @@ module_back_solid = false;
 
 /* [Výsuvná vanička] */
 include_tray = true;
-include_pins = true;
-pin_side = "both"; // [both, top, bottom]
+pin_top = true;
+pin_bottom = true;
+pin_right = false;
+pin_left = false;
 include_guides = true;
 tray_hole_shape = "same"; // [same: Podle přihrádky, hex: Šestiúhelníky, circle: Kruhy, diamond: Kosočtverce, square: Čtverce, triangle: Trojúhelníky, octagon: Osmiúhelníky, horizontal: Vodorovné štěrbiny, vertical: Svislé štěrbiny]
 tray_hole_size = 0; // 0 = podle přihrádky
@@ -56,12 +58,14 @@ wall = panel_thickness;
 
 corner_width = 15;
 socket_depth = 4.6;
-top_sockets = include_pins && pin_side != "bottom";
-bottom_sockets = include_pins && pin_side != "top";
+include_pins = pin_top || pin_bottom || pin_right || pin_left;
+side_sockets = pin_left || pin_right;
+side_socket_inset = socket_depth + pin_hole_diameter / 2 + wall;
+side_block_height = side_socket_inset + pin_hole_diameter / 2 + wall;
 corner_height = wall + socket_depth;
-bottom_clearance = bottom_sockets ? corner_height : wall;
-top_clearance = top_sockets ? corner_height : wall;
-rail_height = include_guides ? (bottom_sockets ? bottom_clearance + 0.3 : wall + 1.2) : bottom_clearance;
+bottom_clearance = side_sockets ? side_block_height : (pin_bottom ? corner_height : wall);
+top_clearance = side_sockets ? side_block_height : (pin_top ? corner_height : wall);
+rail_height = bottom_clearance + (include_guides ? (pin_bottom || side_sockets ? 0.3 : 1.2) : 0);
 tray_top_clearance = 0.6;
 max_tray_height = height - top_clearance - rail_height - tray_top_clearance;
 rail_width = 9;
@@ -77,6 +81,7 @@ assert(!include_tray || (tray_wall > 0 && tray_bottom > 0 && tray_bottom < tray_
 assert(!include_tray || (tray_side_clearance > 0 && (!include_guides || tray_side_clearance < rail_width)));
 assert(!include_pins || (pin_diameter > 0 && pin_diameter < pin_hole_diameter
        && pin_length > socket_depth && pin_length < 2 * socket_depth));
+assert(!side_sockets || height > 2 * side_block_height);
 assert((!include_pins || width > 2 * corner_width) && depth > 4 * panel_border);
 assert(!include_tray || tray_height <= max_tray_height + 0.00001,
        str("Vanička by zasahovala do rohů pro čepy. Maximální výška je ", max_tray_height, " mm."));
@@ -170,11 +175,16 @@ module cabinet() {
             back();
 
             if (include_pins) for (x = [0, width - corner_width], y = [0, depth - corner_width]) {
-                if (bottom_sockets) translate([x, y, 0])
+                if (pin_bottom) translate([x, y, 0])
                     cube([corner_width, corner_width, corner_height]);
-                if (top_sockets) translate([x, y, height - corner_height])
+                if (pin_top) translate([x, y, height - corner_height])
                     cube([corner_width, corner_width, corner_height]);
             }
+
+            for (x = concat(pin_left ? [0] : [], pin_right ? [width - corner_height] : []),
+                 y = [0, depth - corner_width], z = [0, height - side_block_height])
+                translate([x, y, z])
+                    cube([corner_height, corner_width, side_block_height]);
 
             if (include_guides) for (x = [wall - eps, width - wall - rail_width])
                 translate([x, 0, wall - eps])
@@ -184,11 +194,19 @@ module cabinet() {
 
         if (include_pins) for (x = [corner_width / 2, width - corner_width / 2],
              y = [corner_width / 2, depth - corner_width / 2]) {
-            if (bottom_sockets) translate([x, y, -eps])
+            if (pin_bottom) translate([x, y, -eps])
                 cylinder(h = socket_depth + eps, d = pin_hole_diameter, $fn = 32);
-            if (top_sockets) translate([x, y, height - socket_depth])
+            if (pin_top) translate([x, y, height - socket_depth])
                 cylinder(h = socket_depth + eps, d = pin_hole_diameter, $fn = 32);
         }
+        for (y = [corner_width / 2, depth - corner_width / 2],
+             z = [side_socket_inset, height - side_socket_inset]) {
+            if (pin_left) translate([-eps, y, z]) rotate([0, 90, 0])
+                cylinder(h = socket_depth + eps, d = pin_hole_diameter, $fn = 32);
+            if (pin_right) translate([width + eps, y, z]) rotate([0, -90, 0])
+                cylinder(h = socket_depth + eps, d = pin_hole_diameter, $fn = 32);
+        }
+
     }
 }
 

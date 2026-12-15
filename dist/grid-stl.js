@@ -1,30 +1,37 @@
-import {trayBaseHeight} from './parameters.js';
-import { joinedCorners } from './grid.js';
+import {sideSocketInset,trayBaseHeight} from './parameters.js';
+import { joinedCorners, sideJoinedCorners } from './grid.js';
 // One binary STL with separate closed shells in their assembled positions.
 // Match the back-down module rotation used in viewer.js. Trays are fully inserted.
 export function* assembledParts(entries) {
   for (const entry of entries) {
     const {x,z,values:v,parts,label}=entry;
     for (const kind of ['module','tray','pins']) {
-      if(!parts[kind] || (kind==='tray' && !v.include_tray) || (kind==='pins' && !z)) continue;
+      if(!parts[kind] || (kind==='tray' && !v.include_tray)) continue;
       const data=new DataView(parts[kind]);
       const n=data.getUint32(80,true);
       if(!n || data.byteLength!==84+n*50) throw Error('Invalid binary STL');
-      const corners=kind==='pins'?joinedCorners(entry,entries):null;
-      const faces=Array.from({length:n},(_,i)=>84+50*i).filter(offset=>
-        !corners || corners[Number(data.getFloat32(offset+12,true)>5.5)]);
-      if(!faces.length) continue;
-      const stl=orientPart(data,faces,kind,x,z,v);
-      yield {kind,label,values:v,stl};
+      const offsets=Array.from({length:n},(_,i)=>84+50*i);
+      const vertical=kind==='pins'?joinedCorners(entry,entries):null;
+      const faces=vertical?offsets.filter(offset=>vertical[Number(data.getFloat32(offset+12,true)>5.5)]):offsets;
+      if(faces.length) yield {kind,label,values:v,stl:orientPart(data,faces,kind,x,z,v)};
+      if(kind==='pins'){
+        const sides=sideJoinedCorners(entry,entries);
+        const horizontal=offsets.filter(offset=>sides[pinIndex(data,offset)]);
+        if(horizontal.length) yield {kind,label,values:v,stl:orientPart(data,horizontal,'side-pins',x,z,v)};
+      }
     }
   }
+}
+
+function pinIndex(data,offset) {
+  return 2*Number(data.getFloat32(offset+12,true)>5.5) + Number(data.getFloat32(offset+16,true)>5.5);
 }
 
 function orientPart(data, used, kind, x, z, v) {
   const out=new DataView(new ArrayBuffer(84+50*used.length));
   out.setUint32(80,used.length,true);
   let dst=84;
-  const module=kind==='module', pins=kind==='pins';
+  const module=kind==='module', pins=kind==='pins', sidePins=kind==='side-pins';
   const d=v.module_depth, wall=v.panel_thickness;
   for(const start of used){
     let dx=x,dy=0,dz=z;
@@ -34,15 +41,20 @@ function orientPart(data, used, kind, x, z, v) {
       dx+=data.getFloat32(start+12,true)>5.5?v.module_width-c-11:c;
       dy=data.getFloat32(start+16,true)>5.5?d-c-11:c;
       dz-=v.pin_length/2;
+    } else if(sidePins){
+      const index=pinIndex(data,start), margin=v.corner_width/2, inset=sideSocketInset(v);
+      dx-=v.pin_length/2;
+      dy=index%2?d-margin-11:margin;
+      dz+=index>=2?v.module_height-inset+11:inset;
     } else if(!module){
       dx+=wall+v.tray_side_clearance;
       dz+=trayBaseHeight(v);
     }
     for(let j=0;j<48;j+=12){
       const a=data.getFloat32(start+j,true),b=data.getFloat32(start+j+4,true),c=data.getFloat32(start+j+8,true);
-      out.setFloat32(dst+j,a+(j?dx:0),true);
+      out.setFloat32(dst+j,(sidePins?c:a)+(j?dx:0),true);
       out.setFloat32(dst+j+4,(module?-c:b)+(j?(module?d:dy):0),true);
-      out.setFloat32(dst+j+8,(module?b:c)+(j?dz:0),true);
+      out.setFloat32(dst+j+8,(sidePins?-a:module?b:c)+(j?dz:0),true);
     }
     dst+=50;
   }

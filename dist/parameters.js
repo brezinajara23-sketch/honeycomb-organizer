@@ -52,13 +52,16 @@ export const panelGroups = [
   ]],
 ];
 export const panelKeys = panelGroups.flatMap(([part, , panels]) => panels.map(([id]) => `${part}_${id}_solid`));
+export const pinSides = ['pin_top','pin_bottom','pin_right','pin_left'];
 export const defaults = {
   ...Object.fromEntries(fields.map(([key, , value]) => [key, value])),
   hole_shape: 'hex',
   tray_hole_shape: 'same',
   include_tray: true,
-  include_pins: true,
-  pin_side: 'both',
+  pin_top: true,
+  pin_bottom: true,
+  pin_right: false,
+  pin_left: false,
   include_guides: true,
   ...Object.fromEntries(panelKeys.map(key => [key, false])),
 };
@@ -66,20 +69,27 @@ export const defaults = {
 export const topClearance = 0.6;
 
 export const pinFields = new Set(['corner_width','socket_depth','pin_diameter','pin_hole_diameter','pin_length']);
-export const hasPins = v => v.include_pins !== false;
-export const hasTopSockets = v => hasPins(v) && v.pin_side!=='bottom';
-export const hasBottomSockets = v => hasPins(v) && v.pin_side!=='top';
+export const hasPins = v => pinSides.some(side=>v[side] ?? defaults[side]);
+export const hasTopSockets = v => v.pin_top ?? defaults.pin_top;
+export const hasBottomSockets = v => v.pin_bottom ?? defaults.pin_bottom;
+export const hasSideSockets = v => !!(v.pin_left || v.pin_right);
 export const hasGuides = v => v.include_guides !== false;
-const bottomClearance = v => v.panel_thickness + (hasBottomSockets(v) ? v.socket_depth : 0);
+export const sideSocketInset = v => v.socket_depth + v.pin_hole_diameter/2 + v.panel_thickness;
+export const sideBlockHeight = v => sideSocketInset(v) + v.pin_hole_diameter/2 + v.panel_thickness;
+
+function endClearance(v, verticalSockets) {
+  if(hasSideSockets(v)) return sideBlockHeight(v);
+  return v.panel_thickness + (verticalSockets ? v.socket_depth : 0);
+}
 
 export function trayBaseHeight(v) {
-  if(!hasGuides(v)) return bottomClearance(v);
-  return hasBottomSockets(v) ? bottomClearance(v) + .3 : v.panel_thickness + 1.2;
+  const base=endClearance(v,hasBottomSockets(v));
+  if(!hasGuides(v)) return base;
+  return hasBottomSockets(v) || hasSideSockets(v) ? base+.3 : base+1.2;
 }
 
 export function maximumTrayHeight(v) {
-  const ceiling = v.panel_thickness + (hasTopSockets(v) ? v.socket_depth : 0);
-  return v.module_height - ceiling - trayBaseHeight(v) - topClearance;
+  return v.module_height - endClearance(v,hasTopSockets(v)) - trayBaseHeight(v) - topClearance;
 }
 
 export function validate(v) {
@@ -97,8 +107,6 @@ export function validate(v) {
     ? Math.min(width, depth, v.tray_height) : Math.min(v.module_width, v.module_depth, v.module_height);
   const clearance = Math.min(v.tray_height, width / 2);
 
-  if (hasPins(v) && v.pin_side!==undefined && !['both','top','bottom'].includes(v.pin_side))
-    return ['pin_side', t('Vyber stranu pro čepy.')];
   if (!Object.hasOwn(holeShapes, v.hole_shape))
     return ['hole_shape', t('Vyber tvar otvorů.')];
   if (v.include_tray && v.tray_hole_shape !== 'same' && !Object.hasOwn(holeShapes, v.tray_hole_shape))
@@ -121,6 +129,8 @@ export function validate(v) {
     return ['grip_radius', t('Úchop se nevejde do čela. Zmenši jeho poloměr.')];
   if (hasGuides(v) && v.include_tray && v.rail_width <= v.tray_side_clearance)
     return ['rail_width', t('Vodicí pruh musí přesahovat boční vůli vaničky.')];
+  if (hasSideSockets(v) && v.module_height <= 2 * sideBlockHeight(v))
+    return ['module_height', t('Zvyš modul, aby se do něj vešly boční otvory pro čepy.')];
   if (hasPins(v) && (v.corner_width * 2 >= Math.min(v.module_width, v.module_depth)
       || v.corner_width < v.pin_hole_diameter + 2 * v.panel_thickness))
     return ['corner_width', t('Uprav šířku rohu, aby kolem otvoru zůstal materiál.')];

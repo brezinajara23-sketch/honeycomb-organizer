@@ -5,8 +5,8 @@ import {bindLanguage,english,t} from './language.js';
 import { draft } from './draft.js';
 const ranges = new Map();
 import { sections, fields, defaults, holeShapes, panelGroups, panelKeys,
-         maximumTrayHeight, hasPins, hasGuides, pinFields, validate } from './parameters.js';
-import { changeTopology, joinedCorners, editProperty, resizeLayout, cellSettings, commonKeys, updateCell, newGrid, gridLayout, cellLabel, MAX_GRID_SIZE } from './grid.js';
+         maximumTrayHeight, hasPins, hasGuides, pinFields, pinSides, validate } from './parameters.js';
+import { changeTopology, joinedPinCount, editProperty, resizeLayout, cellSettings, commonKeys, updateCell, newGrid, gridLayout, cellLabel, MAX_GRID_SIZE } from './grid.js';
 import { icon, fieldIcon } from './icons.js';
 import { makeSource } from './source.js';
 import { makeViewer } from './viewer.js';
@@ -42,8 +42,7 @@ const readSettings = () => ({
   hole_shape: form.elements.hole_shape.value,
   tray_hole_shape: form.elements.tray_hole_shape.value,
   include_tray: form.elements.include_tray.checked,
-  include_pins: form.elements.include_pins.checked,
-  pin_side: form.elements.pin_side.value,
+  ...Object.fromEntries(pinSides.map(key=>[key,form.elements[key].checked])),
   include_guides: form.elements.include_guides.checked,
   ...Object.fromEntries(panelKeys.map(key => [key, form.elements[key].checked])),
 });
@@ -126,27 +125,23 @@ for (const [index, [title, open, rows]] of sections.entries()) {
     list.append(toggle);
   }
   if (index === 3) {
-    for(const [name,label,symbol] of [
-      ['include_pins','Stohovací čepy','pins'],
-      ['include_guides','Vodítka vaničky','layer'],
-    ]) {
-      const toggle=document.createElement('label');
-      toggle.className='include-tray';
-      toggle.innerHTML=`<input type="checkbox" name="${name}">${icon(symbol)} ${label}`;
-      list.append(toggle);
-    }
-  }
-  if (index === 3) {
-    const location=document.createElement('label');
-    location.className='shape-picker';
-    location.dataset.feature='pins';
-    location.innerHTML=`<span class="field-label">${icon('pins')}<span>Strana pro čepy</span></span>
-      <select name="pin_side">
-        <option value="both">Na obou stranách</option>
-        <option value="top">Jen nahoře</option>
-        <option value="bottom">Jen dole</option>
-      </select>`;
-    list.append(location);
+    const sides=document.createElement('details');
+    sides.className='pin-sides';
+    const labels=['Nahoře','Dole','Vpravo','Vlevo'];
+    sides.innerHTML=`
+      <summary>${icon('pins')} <span>Stohovací čepy</span> <span id="pin-side-count"></span></summary>
+      <div class="pin-side-options">
+        ${pinSides.map((name,i)=>`<label><input type="checkbox" name="${name}">${labels[i]}</label>`).join('')}
+        <div class="pin-side-actions">
+          <button type="button" id="pins-all">Všechny strany</button>
+          <button type="button" id="pins-none">Žádná strana</button>
+        </div>
+      </div>`;
+    list.append(sides);
+    const guides=document.createElement('label');
+    guides.className='include-tray';
+    guides.innerHTML=`<input type="checkbox" name="include_guides">${icon('layer')} Vodítka vaničky`;
+    list.append(guides);
   }
   if (index === 1 || index === 2) {
     const isTray = index === 2;
@@ -321,6 +316,11 @@ function update(message) {
   for (const node of form.querySelectorAll('[data-tray-only="true"]')) node.hidden = !values.include_tray;
   byId('hole-size-label').textContent = t(holeShapes[values.hole_shape]?.[1] || 'Velikost otvoru');
   for(const node of form.querySelectorAll('[data-feature]')) node.hidden=featureOff(node);
+  const currentSides=pinSides.filter(key=>values[key]).length;
+  byId('pin-side-count').textContent = currentSides+' / '+pinSides.length;
+  for(const [id,on] of [['pins-all',true],['pins-none',false]])
+    byId(id).disabled=busy || !(all?layout.cells:[{values}]).some(
+      cell=>pinSides.some(key=>cell.values[key]!==on));
   const limit = maximumTrayHeight(values);
   for (const [key,{range,offset,max}] of ranges) {
     if (key === 'tray_height') range.max = Number.isFinite(limit) ? Math.min(max,Math.max(16,Math.floor(limit*10+.00001)/10)) : max;
@@ -600,10 +600,10 @@ async function exportGrid(format) {
     const { module_width: w, module_depth: d, module_height: h } = cell.values;
     memo.push(`${cell.label}: ${w} × ${d} × ${h} mm, ${parts.tray ? t('s vaničkou') : t('otevřená buňka')}`);
   }
-  const pairs=layout.cells.reduce((sum,c)=>sum+joinedCorners(c,layout.cells).filter(Boolean).length,0);
-  if (pairs && pins) {
+  const pinCount=layout.cells.reduce((sum,cell)=>sum+joinedPinCount(cell,layout.cells),0);
+  if (pinCount && pins) {
     files[`${english?'four-pins':'ctyri-cepy'}.${format}`] = await exportPart('pins',pins,layout.cells[0].values,undefined,format);
-    memo.push('', english ? `Print the four-pin set ${Math.ceil(pairs/2)}×.` : `Sadu čtyř čepů vytiskni ${Math.ceil(pairs/2)}×.`);
+    memo.push('', english ? `Print the four-pin set ${Math.ceil(pinCount/4)}×.` : `Sadu čtyř čepů vytiskni ${Math.ceil(pinCount/4)}×.`);
   }
   files[english?'layout.txt':'rozlozeni.txt'] = strToU8(memo.join('\n') + '\n');
   download(english?'Honeycomb-organizer-grid.zip':'Vostinovy-organizer-mrizka.zip', zipSync(files, { level: 1 }), 'application/zip');
@@ -635,6 +635,14 @@ form.addEventListener('input', event => {
   if (view === 'tray' && !readSettings().include_tray) view = 'assembly';
   refresh();
 });
+for(const [id,on] of [['pins-all',true],['pins-none',false]])
+  byId(id).addEventListener('click',()=>{
+    for(const key of pinSides) form.elements[key].checked=on;
+    if(all) for(const key of pinSides) editProperty(grid,key,on,selected);
+    else updateCell(grid,selected.row,selected.column,readSettings());
+    persistCell();
+    refresh();
+  });
 form.addEventListener('submit', event => {
   event.preventDefault();
   if (!renderButton.disabled) refresh();
@@ -666,7 +674,7 @@ function warnPrintFit(layout) {
     const sizes=printPartDimensions(cell.values);
     if(!fitsBuildVolume(sizes.case,buildVolume)) cases.push(cell.label);
     if(sizes.tray && !fitsBuildVolume(sizes.tray,buildVolume)) trays.push(cell.label);
-    if(joinedCorners(cell,layout.cells).some(Boolean) && !fitsBuildVolume(sizes.pins,buildVolume)) pins=true;
+    if(joinedPinCount(cell,layout.cells)>0 && !fitsBuildVolume(sizes.pins,buildVolume)) pins=true;
   }
   const parts=[
     cases.length && (english?'cases ':'moduly ')+cases.join(', '),
@@ -693,7 +701,8 @@ byId('confirm-reset').onclick = () => {
   setScope(true);
   setMode(false);
   byId('tray-position').value = byId('tray-position').defaultValue;
-  form.querySelectorAll('details').forEach((group,i)=>group.open=sections[i][1] || i===2);
+  form.querySelectorAll(':scope > details').forEach((group,i)=>group.open=sections[i][1] || i===2);
+  form.querySelector('.pin-sides').open=false;
   loadCell();
   persistCell();
   refresh(true);

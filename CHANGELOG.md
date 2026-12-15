@@ -1,6 +1,11 @@
 # Changelog
 
 
+## 0.0.11
+
+- Select any combination of top, bottom, left, and right pin sockets.
+- Add horizontal pins between matching side sockets and migrate older saved configurations.
+
 ## 0.0.10
 
 - Place stacking sockets on the top, bottom, or both faces.

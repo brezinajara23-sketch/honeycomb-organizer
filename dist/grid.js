@@ -1,5 +1,5 @@
 import {colorDefaults, partColor} from './colors.js';
-import { defaults, hasBottomSockets, hasTopSockets, maximumTrayHeight, validate } from './parameters.js';
+import { defaults, hasBottomSockets, hasTopSockets, sideSocketInset, maximumTrayHeight, validate } from './parameters.js';
 
 export const MAX_GRID_SIZE = 4;
 export const commonKeys = ['module_depth', 'corner_width', 'socket_depth', 'pin_diameter',
@@ -20,8 +20,14 @@ const sum = values => values.reduce((a,b)=>a+b,0);
 
 export function cellSettings(grid, row, column) {
   const [rows,columns] = spanAt(grid,row,column);
+  const {include_pins,pin_side,...stored}=grid.cells[key(row,column)]??{};
+  // Designs from before the four-side selector stored a single enable flag and side.
+  const legacyPins=include_pins!==undefined || pin_side!==undefined ? {
+    pin_top:include_pins!==false && pin_side!=='bottom',
+    pin_bottom:include_pins!==false && pin_side!=='top',
+  }:{};
   return {
-    ...defaults, ...grid.cells[key(row, column)], ...grid.common,
+    ...defaults,...legacyPins,...stored,...grid.common,
     case_color: partColor(grid.cells[key(row,column)]??{},'module'),
     tray_color: partColor(grid.cells[key(row,column)]??{},'tray'),
     module_width: sum(tracks(grid,"width").slice(column,column+columns)),
@@ -135,6 +141,24 @@ export function joinedCorners(cell,cells) {
     const margin=c.values.corner_width/2;
     return [c.x+margin,c.x+c.values.module_width-margin].some(p=>Math.abs(p-x)<1e-6);
   }));
+}
+
+export function sideJoinedCorners(cell,cells) {
+  const {x,z,values:v}=cell;
+  const matches=(a,b)=>Math.abs(a-b)<1e-6;
+  const left=v.pin_left?cells.filter(c=>c.values.pin_right &&
+    matches(c.x+c.values.module_width,x)):[];
+  const corner=v.corner_width/2, inset=sideSocketInset(v);
+  const levels=[z+inset,z+v.module_height-inset];
+  return levels.flatMap(level=>[corner,v.module_depth-corner].map(y=>left.some(c=>{
+    const margin=c.values.corner_width/2, offset=sideSocketInset(c.values);
+    return [c.z+offset,c.z+c.values.module_height-offset].some(other=>matches(other,level)) &&
+      [margin,c.values.module_depth-margin].some(other=>matches(other,y));
+  })));
+}
+
+export function joinedPinCount(cell,cells) {
+  return 2*joinedCorners(cell,cells).filter(Boolean).length + sideJoinedCorners(cell,cells).filter(Boolean).length;
 }
 
 // Propagate just the edited property, preserving per-cell overrides.
