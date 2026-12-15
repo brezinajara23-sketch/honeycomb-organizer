@@ -1,4 +1,4 @@
-import {hasTopSockets,hasBottomSockets,hasGuides,sideBlockHeight,trayBaseHeight} from './parameters.js';
+import {hasTopSockets,hasBottomSockets,hasGuides,sideBlockHeight,sideBlockPositions,trayBaseHeight} from './parameters.js';
 import { ShapeUtils, Vector2 } from './vendor/three.module.min.js';
 
 // Interactive geometry only. The export path always uses OpenSCAD.
@@ -89,7 +89,7 @@ export function draft(v,tray=false){
     if(v.pin_left || v.pin_right){
       const size=sideBlockHeight(v);
       const sides=[...(v.pin_left?[0]:[]),...(v.pin_right?[W-t-l]:[])];
-      for(const x of sides) for(const y of [0,D-c]) for(const z of [0,H-size])
+      for(const x of sides) for(const y of [0,D-c]) for(const z of sideBlockPositions(v))
         panel(null,t+l,c,size,(u,r,k)=>[x+u,y+r,z+k]);
     }
     const corners=[...(hasBottomSockets(v)?[t]:[]),...(hasTopSockets(v)?[H-t-l]:[])];

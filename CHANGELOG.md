@@ -1,6 +1,11 @@
 # Changelog
 
 
+## 0.0.12
+
+- Center horizontal pin reinforcements on existing bore axes.
+- Preserve the tray clearance envelope and verify side-socket fit.
+
 ## 0.0.11
 
 - Select any combination of top, bottom, left, and right pin sockets.

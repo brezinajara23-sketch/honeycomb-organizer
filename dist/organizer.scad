@@ -60,11 +60,13 @@ corner_width = 15;
 socket_depth = 4.6;
 include_pins = pin_top || pin_bottom || pin_right || pin_left;
 side_sockets = pin_left || pin_right;
-side_socket_inset = socket_depth + pin_hole_diameter / 2 + wall;
-side_block_height = side_socket_inset + pin_hole_diameter / 2 + wall;
+// Offset the boss to leave room for the vertical socket without moving the side pin axis.
+side_block_height = pin_hole_diameter + 2 * wall;
+side_socket_inset = socket_depth + side_block_height / 2;
+side_block_clearance = socket_depth + side_block_height;
 corner_height = wall + socket_depth;
-bottom_clearance = side_sockets ? side_block_height : (pin_bottom ? corner_height : wall);
-top_clearance = side_sockets ? side_block_height : (pin_top ? corner_height : wall);
+bottom_clearance = side_sockets ? side_block_clearance : (pin_bottom ? corner_height : wall);
+top_clearance = side_sockets ? side_block_clearance : (pin_top ? corner_height : wall);
 rail_height = bottom_clearance + (include_guides ? (pin_bottom || side_sockets ? 0.3 : 1.2) : 0);
 tray_top_clearance = 0.6;
 max_tray_height = height - top_clearance - rail_height - tray_top_clearance;
@@ -81,7 +83,7 @@ assert(!include_tray || (tray_wall > 0 && tray_bottom > 0 && tray_bottom < tray_
 assert(!include_tray || (tray_side_clearance > 0 && (!include_guides || tray_side_clearance < rail_width)));
 assert(!include_pins || (pin_diameter > 0 && pin_diameter < pin_hole_diameter
        && pin_length > socket_depth && pin_length < 2 * socket_depth));
-assert(!side_sockets || height > 2 * side_block_height);
+assert(!side_sockets || height > 2 * side_block_clearance);
 assert((!include_pins || width > 2 * corner_width) && depth > 4 * panel_border);
 assert(!include_tray || tray_height <= max_tray_height + 0.00001,
        str("Vanička by zasahovala do rohů pro čepy. Maximální výška je ", max_tray_height, " mm."));
@@ -182,7 +184,7 @@ module cabinet() {
             }
 
             for (x = concat(pin_left ? [0] : [], pin_right ? [width - corner_height] : []),
-                 y = [0, depth - corner_width], z = [0, height - side_block_height])
+                 y = [0, depth - corner_width], z = [socket_depth, height - side_block_clearance])
                 translate([x, y, z])
                     cube([corner_height, corner_width, side_block_height]);
 

@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import {defaults, pinSides, maximumTrayHeight, trayBaseHeight, validate} from '../dist/parameters.js';
+import {defaults, pinSides, sideBlockPositions, sideBlockHeight, sideSocketInset, maximumTrayHeight, trayBaseHeight, validate} from '../dist/parameters.js';
 import {editProperty, gridLayout, joinedCorners, sideJoinedCorners, newGrid, updateCell, cellSettings} from '../dist/grid.js';
 import {assembledParts} from '../dist/grid-stl.js';
 import {makeSource} from '../dist/source.js';
@@ -88,4 +88,15 @@ test('matching left and right sockets add four horizontal pins on their seam',()
     xs.push(buffer.getFloat32(96+f*50+j*12,true));
   assert(Math.abs(Math.min(...xs)-(140-defaults.pin_length/2))<1e-4);
   assert(Math.abs(Math.max(...xs)-(140+defaults.pin_length/2))<1e-4);
+});
+
+test('side sockets sit halfway up each reinforcement without changing tray limits',()=>{
+  const values={...defaults,pin_left:true,pin_right:true};
+  const [low,high]=sideBlockPositions(values);
+  const half=sideBlockHeight(values)/2, inset=sideSocketInset(values);
+  assert.equal(low+half,inset);
+  assert.equal(high+half,values.module_height-inset);
+  assert(Math.abs(maximumTrayHeight(values)-59.7)<1e-8);
+  assert.equal(validate({...values,tray_height:59.7}),null);
+  assert.equal(validate({...values,tray_height:59.8})[0],'tray_height');
 });

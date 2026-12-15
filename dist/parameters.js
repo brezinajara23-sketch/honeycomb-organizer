@@ -74,11 +74,13 @@ export const hasTopSockets = v => v.pin_top ?? defaults.pin_top;
 export const hasBottomSockets = v => v.pin_bottom ?? defaults.pin_bottom;
 export const hasSideSockets = v => !!(v.pin_left || v.pin_right);
 export const hasGuides = v => v.include_guides !== false;
-export const sideSocketInset = v => v.socket_depth + v.pin_hole_diameter/2 + v.panel_thickness;
-export const sideBlockHeight = v => sideSocketInset(v) + v.pin_hole_diameter/2 + v.panel_thickness;
+export const sideBlockHeight = v => v.pin_hole_diameter + 2 * v.panel_thickness;
+export const sideSocketInset = v => v.socket_depth + sideBlockHeight(v) / 2;
+const sideBlockClearance = v => v.socket_depth + sideBlockHeight(v);
+export const sideBlockPositions = v => [v.socket_depth, v.module_height - sideBlockClearance(v)];
 
 function endClearance(v, verticalSockets) {
-  if(hasSideSockets(v)) return sideBlockHeight(v);
+  if(hasSideSockets(v)) return sideBlockClearance(v);
   return v.panel_thickness + (verticalSockets ? v.socket_depth : 0);
 }
 
@@ -129,7 +131,7 @@ export function validate(v) {
     return ['grip_radius', t('Úchop se nevejde do čela. Zmenši jeho poloměr.')];
   if (hasGuides(v) && v.include_tray && v.rail_width <= v.tray_side_clearance)
     return ['rail_width', t('Vodicí pruh musí přesahovat boční vůli vaničky.')];
-  if (hasSideSockets(v) && v.module_height <= 2 * sideBlockHeight(v))
+  if (hasSideSockets(v) && v.module_height <= 2 * sideBlockClearance(v))
     return ['module_height', t('Zvyš modul, aby se do něj vešly boční otvory pro čepy.')];
   if (hasPins(v) && (v.corner_width * 2 >= Math.min(v.module_width, v.module_depth)
       || v.corner_width < v.pin_hole_diameter + 2 * v.panel_thickness))
