@@ -1,4 +1,7 @@
 const labels = {
+  "Všechny díly vedle sebe včetně kopií. V 3MF jsou samostatné objekty, STL rozděl ve sliceru. Rozlož na tiskové plochy.": "All parts and copies side by side. Separate objects in 3MF. Split STL in the slicer. Arrange across print beds.",
+  "Mřížka · panely v jednom souboru": "Grid · panels in one file",
+  "Buňka · panely v jednom souboru": "Cell · panels in one file",
   "Mřížka po panelech · beta": "Flat grid · beta",
   "Společné panely a křížové příčky pro průběžné řady a sloupce. Rám podle vybrané buňky, bez čepů.": "Shared panels and cross-laps for continuous rows and columns. Uses selected cell frame settings, no pins.",
   "Buňka po panelech · beta": "Flat cell · beta",

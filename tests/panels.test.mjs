@@ -27,3 +27,22 @@ test('repeated cuts have quantities and thin clips are blocked',()=>{
   assert.equal(panelPlan(layout,defaults).parts.find(a=>a[0]==='upright')[3],3);
   assert.throws(()=>panelPlan(layout,{...defaults,panel_thickness:1},true),/2.4 mm/);
 });
+
+import {spreadPanels} from '../dist/panels.js';
+import {combineSTL} from '../dist/grid-stl.js';
+import {export3MF} from '../dist/export-3mf.js';
+import {strFromU8,unzipSync} from '../dist/vendor/fflate.js';
+
+test('single-file exports place every copy separately without editing the input',()=>{
+  const mesh=new ArrayBuffer(134);
+  new DataView(mesh).setUint32(80,1,true);
+  const groups=[{qty:3,dims:[20,30],mesh,kind:'module',name:'shelf',values:defaults}];
+  const data=new DataView(combineSTL(spreadPanels(groups)));
+  assert.equal(data.getUint32(80,true),3);
+  assert.equal(data.getFloat32(146,true),26);
+  assert.equal(data.getFloat32(200,true),36);
+  assert.equal(new DataView(mesh).getFloat32(96,true),0);
+  const xml=strFromU8(unzipSync(export3MF(spreadPanels(groups)))['3D/3dmodel.model']);
+  assert.equal(xml.match(/<item /g).length,3);
+  assert.match(xml,/shelf 3/);
+});

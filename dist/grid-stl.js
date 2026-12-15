@@ -62,7 +62,11 @@ function orientPart(data, used, kind, x, z, v) {
 }
 
 export function gridSTL(entries) {
-  const parts=[...assembledParts(entries)].map(part=>new Uint8Array(part.stl,84));
+  return combineSTL(assembledParts(entries));
+}
+
+export function combineSTL(objects) {
+  const parts=[...objects].map(part=>new Uint8Array(part.stl,84));
   const size=parts.reduce((sum,part)=>sum+part.length,0);
   const bytes=new Uint8Array(84+size);
   new DataView(bytes.buffer).setUint32(80,size/50,true);

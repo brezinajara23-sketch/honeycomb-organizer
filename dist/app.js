@@ -337,7 +337,7 @@ function update(message) {
     const kind = button.dataset.export;
     button.hidden = (['tray','cell-assembly'].includes(kind) && !values.include_tray) ||
       (kind==='pins' && !hasPins(values));
-    button.disabled = busy || !source || ((kind === 'grid' || kind === 'panel-grid' || kind === 'assembled') ? !!gridIssue : !!issue);
+    button.disabled = busy || !source || ((kind === 'grid' || kind.startsWith('panel-grid') || kind === 'assembled') ? !!gridIssue : !!issue);
   }
   syncResetButtons(layout,values);
   const target = issue ? layout.cells.find(isSelected) : gridIssue;
@@ -846,9 +846,10 @@ syncExportFormat();
 async function downloadModel(key, format) {
   const values=readSettings();
   const label=cellLabel(selected.row,selected.column);
-  if(key==='panels'||key==='panel-grid'){
-    const {panelPlan,instructions}=await import('./panels.js');
-    const all=key==='panel-grid';
+  if(key.startsWith('panels')||key.startsWith('panel-grid')){
+    const single=key.endsWith('-single');
+    const {panelPlan,instructions,spreadPanels}=await import('./panels.js');
+    const all=key.startsWith('panel-grid');
     const layout=all?gridLayout(grid):{width:values.module_width,height:values.module_height,
       depth:values.module_depth,cells:[{x:0,z:0,label,values}]};
     const plan=panelPlan(layout,values,english);
@@ -858,12 +859,23 @@ async function downloadModel(key, format) {
     const {zipSync,strToU8}=await import('./vendor/fflate.js');
     const template=source+'\n'+plan.config+'\n'+await fetchFile('panels.scad')+'\n';
     const files={'README.txt':strToU8(instructions(plan,english))};
+    const groups=[];
     const meshes=new Map();
-    for(const [name,call,,qty=1,v=plan.values] of plan.parts){
+    for(const [name,call,dims,qty=1,v=plan.values] of plan.parts){
       update((english?'Rendering ':'Počítám ')+name+'…');
       const id=call||signature(v);
       if(!meshes.has(id)) meshes.set(id,await requestParts(v,call?'panels':'box',call?template+call:source));
+      if(single){
+        groups.push({name,qty,dims,mesh:meshes.get(id),kind:call?'module':'tray',values:v});
+        continue;
+      }
       files[name+(qty>1?'-x'+qty:'')+'.'+format]=await exportPart(call?'module':'tray',meshes.get(id),v,name,format);
+    }
+    if(single){
+      const objects=spreadPanels(groups);
+      const data=format==='3mf'?(await import('./export-3mf.js')).export3MF(objects)
+        :(await import('./grid-stl.js')).combineSTL(objects);
+      return download((all?'grid':label)+'-panels.'+format,data,format==='3mf'?'model/3mf':'model/stl');
     }
     return download((all?'grid':label)+'-panels.zip',zipSync(files,{level:1}),'application/zip');
   }
@@ -904,7 +916,7 @@ for (const button of exports) {
     exportButton.focus();
     const key=button.dataset.export;
     const format=exportFormat;
-    run(()=>downloadModel(key,format),key==='grid' || key==='panel-grid' || key==='assembled');
+    run(()=>downloadModel(key,format),key==='grid' || key.startsWith('panel-grid') || key==='assembled');
   });
 }
 

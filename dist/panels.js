@@ -51,3 +51,31 @@ export function instructions(plan,en) {
     'Bez stohovacích čepů. Společné panely používají nastavení vybrané buňky. Kolem spojů příček jsou plné pásy. Rezerva za vaničkou je alespoň 4 mm včetně odsazení zad o 3 mm.',
   ]).concat('',plan.parts.map(([name,,dims,n=1])=>n+' × '+name+'  '+dims.map(v=>+v.toFixed(2)).join(' × ')+' mm')).join('\n');
 }
+
+// Print-oriented meshes already start at the origin. Leave 6 mm between
+// bounding boxes so slicers can split even identical copies into objects.
+export function* spreadPanels(groups) {
+  const count=groups.reduce((n,g)=>n+g.qty,0);
+  const columns=Math.ceil(Math.sqrt(count));
+  let x=0,y=0,rowHeight=0,index=0;
+  for(const {qty,dims:[w,h],name,mesh,kind,values} of groups){
+    for(let i=1;i<=qty;i++){
+      if(index && index%columns===0){
+        y+=rowHeight+6;
+        x=rowHeight=0;
+      }
+      const stl=mesh.slice(0);
+      const data=new DataView(stl);
+      for(let f=84;f<data.byteLength;f+=50){
+        for(let v=f+12;v<f+48;v+=12){
+          data.setFloat32(v,data.getFloat32(v,true)+x,true);
+          data.setFloat32(v+4,data.getFloat32(v+4,true)+y,true);
+        }
+      }
+      yield {kind,values,stl,label:qty>1?name+' '+i:name};
+      x+=w+6;
+      rowHeight=Math.max(rowHeight,h);
+      index++;
+    }
+  }
+}

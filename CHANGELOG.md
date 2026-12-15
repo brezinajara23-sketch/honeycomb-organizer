@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.0.14
+
+- Export a flat cell or shared grid in a single file alongside the existing ZIP options.
+- Include every copy as a named 3MF object or a spaced STL shell for splitting in a slicer.
+
 ## 0.0.13
 
 - Add experimental STL and 3MF flat panel ZIPs for selected cells and continuous grids.
