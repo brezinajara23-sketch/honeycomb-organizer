@@ -275,7 +275,7 @@ else if (part == "cepy") {
     if (include_pins) for (x = [0, 11], y = [0, 11])
         translate([x, y, 0]) stacking_pin();
 }
-else {
+else if (part != "panels") {
     color("#96b5bc") cabinet();
     if (include_tray) color("#efac66")
         translate([wall + tray_side_clearance, -55, rail_height]) tray();

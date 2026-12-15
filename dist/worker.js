@@ -2,8 +2,14 @@ import { makeEngine, makeSource, partNames } from './engine.js';
 
 import {hasPins} from './parameters.js';
 
-self.onmessage = async ({ data: { source, values } }) => {
+self.onmessage = async ({ data: { source, values, panel } }) => {
   try {
+    if (panel) {
+      const render = await makeEngine();
+      const mesh = render(makeSource(source, values, panel));
+      self.postMessage({ parts: mesh }, [mesh]);
+      return;
+    }
     const parts = {};
     for (const [key, name] of Object.entries(partNames)) {
       if (key === 'tray' && !values.include_tray) continue;

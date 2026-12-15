@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.0.13
+
+- Add experimental STL and 3MF flat panel ZIPs for selected cells and continuous grids.
+- Use sliding dovetails, integral rear clips and shared cross-lap dividers. Include assembly notes, part counts and printer fit checks.
+
 
 ## 0.0.12
 
