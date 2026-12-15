@@ -13,27 +13,59 @@ export function panelPlan(layout, base, en=false) {
     throw Error(en?'Use the same panel thickness of at least 2.4 mm throughout.':'Pro západky nastav všude stejnou tloušťku panelu alespoň 2,4 mm.');
   const mid=(a,end)=>a.map((v,i)=>(v+(a[i+1]??end))/2);
   const vars={xs:[...x,w],ys:[...y,h],cols:x.slice(1),rows:y.slice(1),xc:mid(x,w),yc:mid(y,h)};
+  // Only external faces connect to other frames. Keep the rear pads clear
+  // of the inset back and place side pads above/below the deck pads.
+  const pad=base.pin_hole_diameter/2+1.5;
+  const full=t+base.socket_depth;
+  const inset=Math.max(base.corner_width/2,t+pad+0.5);
+  const sideInset=full+pad+0.4;
+  const rearInset=Math.max(base.corner_width/2,t+3+pad+0.5);
+  const sockets={bottom:[],top:[],left:[],right:[]};
+  for(const {x,z,values:v} of cells){
+    for(const side of Object.keys(sockets)){
+      const vertical=side==='bottom'||side==='top';
+      const outside={bottom:z===0,top:Math.abs(z+v.module_height-h)<1e-5,
+        left:x===0,right:Math.abs(x+v.module_width-w)<1e-5};
+      if(!outside[side] || !v['pin_'+side]) continue;
+      const origin=vertical?x:z, size=vertical?v.module_width:v.module_height;
+      const offset=vertical?inset:sideInset;
+      if(size<2*(offset+pad)+0.4 || d<2*(rearInset+pad)+0.4)
+        throw Error(en?'Increase the frame dimensions for pin sockets.':'Zvětši rozměry rámu pro otvory čepů.');
+      for(const u of [origin+offset,origin+size-offset])
+        for(const y of [rearInset,d-rearInset])
+          sockets[side].push(vertical?[u,y]:[y,u]);
+    }
+  }
+  const sides=sockets.left.length || sockets.right.length;
+  const sideRise=sideInset+pad-t;
+  const lift=blocked=>blocked+(base.include_guides?(blocked?0.3:1.2):0);
+  const rise=lift(sides?sideRise:sockets.bottom.length?base.socket_depth:0);
+  const shelfRise=lift(sides?sideRise+t/2:0);
+  const runnerStart=(sides?full:t)+0.35;
+  Object.assign(vars,{pad,runnerStart,rise,shelfRise,solidEnd:rearInset+pad+1});
+  for(const [key,pts] of Object.entries(sockets)) vars[key+'_holes']=pts;
   const config=Object.entries(vars).map(([k,v])=>k+'='+JSON.stringify(v)+';').join('\n');
-  const rise=base.include_guides?1.2:0;
+  const thick=side=>sockets[side].length?full:t;
   const parts=[
-    ['bottom','deck();',[w,d,t+rise]],['top','deck(true);',[w,d,t]],
-    ['left','cheek();',[d,h,t]],['right','cheek(true);',[d,h,t]],
+    ['bottom','deck();',[w,d,t+rise]],['top','deck(true);',[w,d,thick('top')]],
+    ['left','cheek();',[d,h,thick('left')]],['right','cheek(true);',[d,h,thick('right')]],
     ['back','rear_panel();',[w,h,t]],
   ];
   if(x.length>1) parts.push(['upright','divider(true);',[h,d-3-t-0.35,t],x.length-1]);
-  if(y.length>1) parts.push(['shelf','divider(false);',[w,d-3-t-0.35,t+rise],y.length-1]);
+  if(y.length>1) parts.push(['shelf','divider(false);',[w,d-3-t-0.35,t+shelfRise],y.length-1]);
   const values={...base,module_width:w,module_height:h,module_depth:d,include_tray:false,
     pin_top:false,pin_bottom:false,pin_left:false,pin_right:false};
   for(const c of cells) {
     const v=c.values;
     if(!v.include_tray) continue;
     const gap=Math.max(4,v.tray_back_clearance);
-    if(v.tray_height>v.module_height-2*t-rise-0.6+1e-6 ||
-       (rise && base.rail_width<=v.tray_side_clearance))
+    const upper=sides?sideRise:(Math.abs(c.z+v.module_height-h)<1e-5 && sockets.top.length?base.socket_depth:0);
+    if(v.tray_height>v.module_height-2*t-(c.z?shelfRise-t/2:rise)-upper-0.6+1e-6 ||
+       (base.include_guides && base.rail_width<=v.tray_side_clearance))
       throw Error(c.label+(en?' · Reduce tray height or check guides.':' · Sniž výšku vaničky nebo zkontroluj vodítka.'));
     parts.push([c.label+'-tray',null,[v.module_width-2*(t+v.tray_side_clearance),d-t-gap,v.tray_height],1,{...v,tray_back_clearance:gap}]);
   }
-  return {values,config,parts,oversize:volume=>parts.filter(p=>!fitsBuildVolume(p[2],volume))};
+  return {values,config,sockets,parts,oversize:volume=>parts.filter(p=>!fitsBuildVolume(p[2],volume))};
 }
 
 export function instructions(plan,en) {
@@ -42,13 +74,13 @@ export function instructions(plan,en) {
     'Slide the slotted shelves and uprights together from opposite ends. Shelf runners face up, shelf slots face front.',
     'Insert the back tabs into the bottom and lid, seating any upright tenons at the same time. Wide dovetail openings face out.',
     'Slide both sides inward over the dovetails and shelf tenons. Gently depress the back hooks until they click into the outer recesses. Stop if binding.',
-    'Panel mode omits stacking pins. Shared panels use the selected cell settings. Solid strips reinforce the divider joints. Trays have at least 4 mm rear allowance including the 3 mm inset.',
+    'Sockets on the outer faces match other panel frames. Export the pins separately. Shared panels use the selected cell settings. Solid strips reinforce the divider joints. Trays have at least 4 mm rear allowance including the 3 mm inset.',
   ] : [
     'Prototyp rámu · mm · tiskni v uložené orientaci bez podpěr. Před tiskem kopií vyzkoušej spoje.',
     'Zasuň police a svislé příčky proti sobě do polovičních zářezů. Vodítka polic nahoru a zářezy polic dopředu.',
     'Zasaď záda do dna a víka, současně usaď výstupky svislých příček. Širší ústí rybin směřují ven.',
     'Nasuň bočnice zleva a zprava na rybiny i výstupky polic. Jemně stlač háčky zad, až zapadnou do vnějších vybrání. Pokud se spoj příčí, netlač silou.',
-    'Bez stohovacích čepů. Společné panely používají nastavení vybrané buňky. Kolem spojů příček jsou plné pásy. Rezerva za vaničkou je alespoň 4 mm včetně odsazení zad o 3 mm.',
+    'Otvory na vnějších stěnách pasují k dalším panelovým rámům. Čepy exportuj zvlášť. Společné panely používají nastavení vybrané buňky. Kolem spojů příček jsou plné pásy. Rezerva za vaničkou je alespoň 4 mm včetně odsazení zad o 3 mm.',
   ]).concat('',plan.parts.map(([name,,dims,n=1])=>n+' × '+name+'  '+dims.map(v=>+v.toFixed(2)).join(' × ')+' mm')).join('\n');
 }
 
@@ -72,7 +104,8 @@ export function* spreadPanels(groups) {
           data.setFloat32(v+4,data.getFloat32(v+4,true)+y,true);
         }
       }
-      yield {kind,values,stl,label:qty>1?name+' '+i:name};
+      const title=name==='back'?'Back panel (snap hooks)':name;
+      yield {kind,values,stl,label:qty>1?title+' '+i:title};
       x+=w+6;
       rowHeight=Math.max(rowHeight,h);
       index++;

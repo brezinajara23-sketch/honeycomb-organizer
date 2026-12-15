@@ -23,16 +23,16 @@ module through(centers) {
     for(c=centers, y=[span*0.23,span*0.77])
         translate([c-wall/2-fit,y-5-fit,-eps]) cube([wall+2*fit,10+2*fit,wall+2*eps]);
 }
-module runners() {
-    if(include_guides) for(i=[0:len(xs)-2]) {
+module runners(lift) {
+    if(include_guides && lift>0) for(i=[0:len(xs)-2]) {
         w=xs[i+1]-xs[i];
-        translate([xs[i],0,wall-eps]) pairs(w) translate([wall+fit+0.1,0,0])
-            cube([min(rail_width,w/2-wall-0.5),rear-0.5,1.2+eps]);
+        translate([xs[i],0,wall-eps]) pairs(w) translate([runnerStart,0,0])
+            cube([min(rail_width,w/2-runnerStart-0.2),rear-0.5,lift+eps]);
     }
 }
 // Keep solid bands around every divider joint, even on perforated panels.
 module bands(edges,run,border,solid) {
-    end=max(panel_border,wall+6);
+    end=max(panel_border,wall+6,solidEnd);
     if(!solid) for(i=[0:len(edges)-2]) {
         size=edges[i+1]-edges[i];
         if(size>2*border && run>2*end)
@@ -40,8 +40,22 @@ module bands(edges,run,border,solid) {
                 honeycomb_holes(size,run,border,end);
     }
 }
+module sockets(points) {
+    difference() {
+        union() {
+            children();
+            for(p=points) translate([p[0],p[1],0])
+                cylinder(r=pad,h=wall+socket_depth,$fn=32);
+        }
+        for(p=points) translate([p[0],p[1],-eps])
+            cylinder(d=pin_hole_diameter,h=socket_depth+eps,$fn=32);
+    }
+}
 module deck(top=false) {
-    edge=max(panel_border,wall+2+(include_guides && !top?rail_width:0));
+    sockets(top?top_holes:bottom_holes) deck_body(top);
+}
+module deck_body(top) {
+    edge=max(panel_border,runnerStart+2+(include_guides && !top?rail_width:0));
     difference() {
         cube([width,depth,wall]);
         bands(xs,depth,edge,top?module_top_solid:module_bottom_solid);
@@ -50,9 +64,12 @@ module deck(top=false) {
         through(cols);
         for(cx=xc) translate([cx-7-fit,rear-fit,-eps]) cube([14+2*fit,wall+2*fit,wall+2*eps]);
     }
-    if(!top) runners();
+    if(!top) runners(rise);
 }
 module cheek(right=false) {
+    sockets(right?right_holes:left_holes) cheek_body(right);
+}
+module cheek_body(right) {
     difference() {
         union() {
             translate([0,wall+fit,0]) cube([depth,height-2*(wall+fit),wall]);
@@ -110,9 +127,9 @@ module divider(vertical) {
             translate([wall+fit,0,0]) cube([size-2*(wall+fit),run,wall]);
             pairs(size) for(y=[span*0.23,span*0.77])
                 translate([0.06,y-5,0]) cube([wall+0.5,10,wall]);
-            if(!vertical) runners();
+            if(!vertical) runners(shelfRise);
         }
-        bands(vertical?ys:xs,run,wall+panel_border+(!vertical && include_guides?rail_width:0),
+        bands(vertical?ys:xs,run,runnerStart+panel_border+(!vertical && include_guides?rail_width:0),
             vertical?(module_left_solid || module_right_solid):(module_top_solid || module_bottom_solid));
         for(c=crosslines) translate([c-wall/2-fit,vertical?run/2-fit:-eps,-eps])
             cube([wall+2*fit,run/2+fit+eps,wall+2*eps]);

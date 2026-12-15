@@ -46,3 +46,21 @@ test('single-file exports place every copy separately without editing the input'
   assert.equal(xml.match(/<item /g).length,3);
   assert.match(xml,/shelf 3/);
 });
+
+test('grid pins follow the exposed faces of each cell and omit internal seams',()=>{
+  const layout=gridLayout(newGrid());
+  const plan=panelPlan(layout,defaults);
+  assert.deepEqual(plan.sockets.top,plan.sockets.bottom);
+  assert.equal(plan.sockets.top.length,8);
+  assert.equal(plan.parts.filter(([name])=>name==='back').length,1);
+  for(const c of layout.cells) Object.assign(c.values,{pin_top:false,pin_bottom:false});
+  layout.cells[0].values.pin_bottom=true;
+  layout.cells[0].values.pin_right=true;
+  assert.ok(Object.values(panelPlan(layout,defaults).sockets).every(a=>!a.length));
+  layout.cells[0].values.pin_left=true;
+  layout.cells[1].values.pin_right=true;
+  const {left,right}=panelPlan(layout,defaults).sockets;
+  assert.equal(left.length,4);
+  assert.deepEqual(left,right);
+  assert.ok(left.every(([y,z])=>z>90 && y<defaults.module_depth-defaults.panel_thickness-3));
+});

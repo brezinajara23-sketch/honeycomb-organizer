@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.0.16
+
+- Add reinforced pin sockets on exposed faces to flat frame exports. Panel frames use their own socket spacing to clear the inset back and joints. Export pins separately.
+- Label the shared snap-hook back panel in combined 3MF files and check tray clearance.
+
 ## 0.0.15
 
 - Group exports by grid, selected cell and individual parts under 3MF, STL and ZIP controls.
