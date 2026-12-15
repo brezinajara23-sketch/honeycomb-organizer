@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.0.18
+
+- Replace rear snap hooks with sliding dovetails on both sides. Reprint the back and both side panels together. Existing decks and shelves still fit.
+- Update Flat assembly instructions and 3MF labels. Short frames use one centered joint per side when two would overlap.
+
 ## 0.0.17
 
 - Rename single-file panel exports to Flat. Restore per-cell perforations on the back and localize reinforcement around joints and pin sockets.

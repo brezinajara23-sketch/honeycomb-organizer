@@ -11,7 +11,7 @@ const labels = {
   "Mřížka po panelech · beta": "Flat grid · beta",
   "Společné panely a křížové příčky pro průběžné řady a sloupce. Rám podle vybrané buňky s otvory podle nastavení.": "Shared panels and cross-laps for continuous rows and columns. Uses selected cell frame settings with configured outer sockets.",
   "Buňka po panelech · beta": "Flat cell · beta",
-  "Pět plochých panelů s rybinami a západkami a otvory podle nastavení. Vanička zůstane vcelku.": "Five flat panels with dovetails and snap hooks and configured sockets. Tray prints in one piece.",
+  "Pět plochých panelů s rybinami a otvory podle nastavení. Vanička zůstane vcelku.": "Five flat panels with dovetails and configured sockets. Tray prints in one piece.",
   "Nahoře": "Top",
   "Dole": "Bottom",
   "Vpravo": "Right",

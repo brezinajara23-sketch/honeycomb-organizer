@@ -22,7 +22,7 @@ test('staggered splits cannot accidentally add a divider across a tray',()=>{
   const grid=changeTopology(newGrid(),{row:0,column:0},'split-right');
   assert.throws(()=>panelPlan(gridLayout(grid),defaults,true),/continuous/);
 });
-test('repeated cuts have quantities and thin clips are blocked',()=>{
+test('repeated cuts have quantities and thin panels are blocked',()=>{
   const layout=gridLayout({...newGrid(),columns:4});
   assert.equal(panelPlan(layout,defaults).parts.find(a=>a[0]==='upright')[3],3);
   assert.throws(()=>panelPlan(layout,{...defaults,panel_thickness:1},true),/2.4 mm/);
@@ -65,7 +65,7 @@ test('grid pins follow the exposed faces of each cell and omit internal seams',(
   assert.ok(left.every(([y,z])=>z>90 && y<defaults.module_depth-defaults.panel_thickness-3));
 });
 
-test('narrow 1x2 Flat frame uses only outer corner catches and a flush back',()=>{
+test('narrow 1x2 Flat frame uses only outer corner dovetails and a flush back',()=>{
   const layout=gridLayout({...newGrid(),rows:2,columns:1,widths:[50],heights:[50,50],
     common:{module_depth:55,tray_height:25}});
   const plan=panelPlan(layout,layout.cells[0].values);
@@ -80,4 +80,10 @@ test('narrow 1x2 Flat frame uses only outer corner catches and a flush back',()=
   }
   assert.equal(plan.parts.find(p=>p[0]==='shelf')[2][1],55-defaults.panel_thickness-0.35);
   assert.equal(plan.parts.filter(p=>p[1]).length,6);
+});
+
+test('low frames avoid overlapping rear dovetails',()=>{
+  const layout=gridLayout({...newGrid(),rows:1,columns:1,heights:[36],common:{include_tray:false}});
+  const p=panelPlan(layout,layout.cells[0].values);
+  assert.match(p.config,/yc=\[18\];/);
 });

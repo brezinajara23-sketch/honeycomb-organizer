@@ -10,10 +10,10 @@ export function panelPlan(layout, base, en=false) {
     throw Error(en?'Shared panels require continuous rows and columns. Export individual cells for staggered layouts.':'Společné panely vyžadují průběžné řady a sloupce. U nepravidelné mřížky exportuj jednotlivé buňky.');
   const t=base.panel_thickness;
   if(t<2.4 || cells.some(c=>c.values.panel_thickness!==t))
-    throw Error(en?'Use the same panel thickness of at least 2.4 mm throughout.':'Pro západky nastav všude stejnou tloušťku panelu alespoň 2,4 mm.');
+    throw Error(en?'Use the same panel thickness of at least 2.4 mm throughout.':'Pro rybiny nastav všude stejnou tloušťku panelu alespoň 2,4 mm.');
   const corners=(length,offset)=>[offset,length-offset];
   const vars={xs:[...x,w],ys:[...y,h],cols:x.slice(1),rows:y.slice(1),
-    xc:corners(w,t+9.5),yc:corners(h,t+10.2)};
+    xc:corners(w,t+9.5),yc:h-2*(t+10.2)<16?[h/2]:corners(h,t+10.2)};
   // Only external faces connect to other frames. Keep the rear pads clear
   // of the flush back and place side pads above/below the deck pads.
   const pad=base.pin_hole_diameter/2+1.5;
@@ -74,13 +74,13 @@ export function instructions(plan,en) {
     'Flat frame prototype · mm · print as oriented, no supports. Test fit before printing duplicates.',
     'Slide the slotted shelves and uprights together from opposite ends. Shelf runners face up, shelf slots face front.',
     'Insert the flared back tabs (narrow face outward) into the bottom and lid, seating any upright tenons at the same time. Wide dovetail openings face out.',
-    'Slide both sides inward over the dovetails and shelf tenons. Gently depress the back hooks until they click into the outer recesses. Stop if binding.',
+    'Align the sides with the dovetails on the back, lid and base and any shelf tenons. Slide straight inward. Stop if binding.',
     'Sockets on the outer faces match other panel frames. Export the pins separately. Shared panels use the selected cell settings. Solid strips reinforce the divider joints. Trays have at least 4 mm rear allowance with the back flush.',
   ] : [
     'Prototyp rámu · mm · tiskni v uložené orientaci bez podpěr. Před tiskem kopií vyzkoušej spoje.',
     'Zasuň police a svislé příčky proti sobě do polovičních zářezů. Vodítka polic nahoru a zářezy polic dopředu.',
     'Zasaď záda užší stranou rybin ven do dna a víka, současně usaď výstupky svislých příček. Širší ústí rybin směřují ven.',
-    'Nasuň bočnice zleva a zprava na rybiny i výstupky polic. Jemně stlač háčky zad, až zapadnou do vnějších vybrání. Pokud se spoj příčí, netlač silou.',
+    'Zarovnej bočnice s rybinami zad, víka a dna i s výstupky polic. Nasuň je zleva a zprava přímo dovnitř. Pokud se spoj příčí, netlač silou.',
     'Otvory na vnějších stěnách pasují k dalším panelovým rámům. Čepy exportuj zvlášť. Společné panely používají nastavení vybrané buňky. Kolem spojů příček jsou plné pásy. Rezerva za vaničkou je alespoň 4 mm se zády v rovině zadní hrany.',
   ]).concat('',plan.parts.map(([name,,dims,n=1])=>n+' × '+name+'  '+dims.map(v=>+v.toFixed(2)).join(' × ')+' mm')).join('\n');
 }
@@ -105,7 +105,7 @@ export function* spreadPanels(groups) {
           data.setFloat32(v+4,data.getFloat32(v+4,true)+y,true);
         }
       }
-      const title=name==='back'?'Back panel (snap hooks)':name;
+      const title=name==='back'?'Back panel (dovetails)':name;
       yield {kind,values,stl,label:qty>1?title+' '+i:title};
       x+=w+6;
       rowHeight=Math.max(rowHeight,h);

@@ -6,9 +6,6 @@ nkeys = max(2,ceil(span/55));
 keyEnd = 9;
 tenons = [8,span-8];
 flare = min(1.6,wall*0.5);
-lip = min(1.25,wall*0.53);
-arm = min(15,width/2-wall-6);
-
 module pairs(w) {
     children();
     translate([w,0,0]) mirror([1,0,0]) children();
@@ -107,21 +104,12 @@ module cheek_body(right) {
         rotate([0,0,90]) mirror([0,1,0])
             bands(ys,depth,rim,right?module_right_solid:module_left_solid) {
                 anchors([for(p=right?right_holes:left_holes) [p[1],p[0]]]);
-                catches(yc,6);
+                catches(yc,7);
             }
-        // Recess catches the two spring hooks inside the side wall.
         rotate([0,0,90]) mirror([0,1,0]) through(rows);
-        for(cy=yc) translate([rear-fit,cy,-eps]) {
-            translate([0,-5-fit,0]) cube([wall+2*fit,10+2*fit,wall+2*eps]);
-            translate([0,-5.95,0]) cube([wall+2*fit,11.9,lip+eps]);
-        }
+        for(cy=yc) translate([depth,cy,-eps]) rotate([0,0,90])
+            linear_extrude(wall+2*eps) back_key(fit+0.1);
     }
-}
-module latch() {
-    // Split cantilevers, 0.52 mm nominal deflection per hook.
-    for(cy=yc) translate([0,cy]) for(s=[1,-1]) scale([1,s])
-        polygon([[0.08,3.3],[wall+1,3.3],[wall+1,5],[lip-fit,5],
-                 [lip-fit,5.7],[lip-fit-0.18,5.7],[0.08,5]]);
 }
 module rear_panel() {
     inset=wall+fit;
@@ -129,13 +117,13 @@ module rear_panel() {
     difference() {
         union() {
             translate([inset,inset,0]) cube([width-2*inset,height-2*inset,wall]);
-            linear_extrude(wall) pairs(width) latch();
+            pairs(width) for(cy=yc) translate([0.06,cy,0]) rotate([90,0,90])
+                linear_extrude(inset+0.54) back_key();
             for(cx=xc, y=[inset+0.6,height-0.06])
                 translate([cx,y,0]) rotate([90,0,0])
                     linear_extrude(inset+0.54) back_key();
         }
-        // Match the preview's pattern origin in each cell. Only the spring
-        // arms and their roots need a solid land on the back panel.
+        // Preserve the full rim under each dovetail root.
         if(!module_back_solid) translate([0,0,-eps]) linear_extrude(wall+2*eps)
             difference() {
                 union() for(i=[0:len(xs)-2],j=[0:len(ys)-2]) {
@@ -144,14 +132,9 @@ module rear_panel() {
                     if(min(w,h)>2*rim) translate([xs[i],ys[j]])
                         honeycomb_holes(w,h,rim,rim);
                 }
-                pairs(width) for(cy=yc) translate([0,cy-7.6])
-                    square([wall+arm+2,15.2]);
+                pairs(width) for(cy=yc) translate([0,cy-8])
+                    square([inset+2,16]);
             }
-        pairs(width) for(cy=yc) translate([-eps,cy,-eps]) {
-            translate([0,-3.3,0]) cube([wall+arm,6.6,wall+2*eps]);
-            for(s=[1,-1]) scale([1,s]) translate([lip,5-eps,0])
-                cube([wall+arm-lip,1+eps,wall+2*eps]);
-        }
     }
 }
 // Half-laps open on opposite edges. Outer tenons seat in closed mortises.
