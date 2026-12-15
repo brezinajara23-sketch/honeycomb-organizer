@@ -1,4 +1,6 @@
 const labels = {
+  "Stohovací čepy": "Stacking pins",
+  "Vodítka vaničky": "Tray guides",
   "Barvy": "Colors",
   "Rám": "Case",
   "Formát": "Format",

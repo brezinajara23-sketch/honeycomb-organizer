@@ -57,17 +57,30 @@ export const defaults = {
   hole_shape: 'hex',
   tray_hole_shape: 'same',
   include_tray: true,
+  include_pins: true,
+  include_guides: true,
   ...Object.fromEntries(panelKeys.map(key => [key, false])),
 };
 
 export const topClearance = 0.6;
 
+export const pinFields = new Set(['corner_width','socket_depth','pin_diameter','pin_hole_diameter','pin_length']);
+export const hasPins = v => v.include_pins !== false;
+export const hasGuides = v => v.include_guides !== false;
+export const cornerClearance = v => v.panel_thickness + (hasPins(v) ? v.socket_depth : 0);
+
+export function trayBaseHeight(v) {
+  if(!hasGuides(v)) return cornerClearance(v);
+  return hasPins(v) ? cornerClearance(v) + .3 : v.panel_thickness + 1.2;
+}
+
 export function maximumTrayHeight(v) {
-  return v.module_height - 2 * (v.panel_thickness + v.socket_depth) - 0.3 - topClearance;
+  return v.module_height - cornerClearance(v) - trayBaseHeight(v) - topClearance;
 }
 
 export function validate(v) {
   for (const [key, label, , min, max] of fields) {
+    if ((!hasPins(v) && pinFields.has(key)) || (!hasGuides(v) && key==='rail_width')) continue;
     if (!v.include_tray && (key.startsWith('tray_') || key === 'grip_radius')) continue;
     if (!Number.isFinite(v[key]) || v[key] < min || v[key] > max)
       return [key, english ? `${t(label)} must be between ${min} and ${max} mm.` : `${label}: zadej hodnotu od ${min} do ${max} mm.`];
@@ -89,7 +102,7 @@ export function validate(v) {
   if (v.include_tray && v.tray_hole_web > 0 && v.tray_hole_web < 0.8)
     return ['tray_hole_web', t('Šířka žebra vaničky musí být 0 nebo alespoň 0,8 mm.')];
   if (v.include_tray && v.tray_height > openingHeight + 0.00001)
-    return ['tray_height', english ? `The tray hits the pin corners. Maximum height is ${openingHeight.toFixed(1)} mm.` : `Vanička se nevejde pod rohy pro čepy. Maximální výška je ${openingHeight.toFixed(1).replace('.', ',')} mm.`];
+    return ['tray_height', english ? `The tray is too tall. Maximum height is ${openingHeight.toFixed(1)} mm.` : `Vanička je příliš vysoká. Maximální výška je ${openingHeight.toFixed(1).replace('.', ',')} mm.`];
   if (2 * v.panel_border >= shortestPanel || 4 * v.panel_border >= v.module_depth)
     return ['panel_border', t('Zmenši lem, aby se voština vešla do panelů.')];
   if ((v.include_tray && v.tray_wall > v.panel_border) || v.panel_thickness > v.panel_border)
@@ -100,14 +113,14 @@ export function validate(v) {
     return ['tray_bottom_side_border', t('Zmenši tloušťku nebo boční okraj dna.')];
   if (v.include_tray && v.grip_radius + v.panel_border >= clearance)
     return ['grip_radius', t('Úchop se nevejde do čela. Zmenši jeho poloměr.')];
-  if (v.include_tray && v.rail_width <= v.tray_side_clearance)
+  if (hasGuides(v) && v.include_tray && v.rail_width <= v.tray_side_clearance)
     return ['rail_width', t('Vodicí pruh musí přesahovat boční vůli vaničky.')];
-  if (v.corner_width * 2 >= Math.min(v.module_width, v.module_depth)
-      || v.corner_width < v.pin_hole_diameter + 2 * v.panel_thickness)
+  if (hasPins(v) && (v.corner_width * 2 >= Math.min(v.module_width, v.module_depth)
+      || v.corner_width < v.pin_hole_diameter + 2 * v.panel_thickness))
     return ['corner_width', t('Uprav šířku rohu, aby kolem otvoru zůstal materiál.')];
-  if (v.pin_hole_diameter <= v.pin_diameter)
+  if (hasPins(v) && v.pin_hole_diameter <= v.pin_diameter)
     return ['pin_hole_diameter', t('Otvor musí mít větší průměr než čep.')];
-  if (v.pin_length <= v.socket_depth || v.pin_length >= 2 * v.socket_depth)
+  if (hasPins(v) && (v.pin_length <= v.socket_depth || v.pin_length >= 2 * v.socket_depth))
     return ['pin_length', t('Délka čepu musí být mezi hloubkou otvoru a jejím dvojnásobkem.')];
   return null;
 }

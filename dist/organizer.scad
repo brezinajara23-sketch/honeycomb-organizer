@@ -24,6 +24,8 @@ module_back_solid = false;
 
 /* [Výsuvná vanička] */
 include_tray = true;
+include_pins = true;
+include_guides = true;
 tray_hole_shape = "same"; // [same: Podle přihrádky, hex: Šestiúhelníky, circle: Kruhy, diamond: Kosočtverce, square: Čtverce, triangle: Trojúhelníky, octagon: Osmiúhelníky, horizontal: Vodorovné štěrbiny, vertical: Svislé štěrbiny]
 tray_hole_size = 0; // 0 = podle přihrádky
 tray_hole_web = 0; // 0 = podle přihrádky
@@ -53,8 +55,8 @@ wall = panel_thickness;
 
 corner_width = 15;
 socket_depth = 4.6;
-corner_height = wall + socket_depth;
-rail_height = corner_height + 0.3;
+corner_height = wall + (include_pins ? socket_depth : 0);
+rail_height = include_guides ? (include_pins ? corner_height + 0.3 : wall + 1.2) : corner_height;
 tray_top_clearance = 0.6;
 max_tray_height = height - corner_height - rail_height - tray_top_clearance;
 rail_width = 9;
@@ -67,10 +69,10 @@ tray_pattern_web = tray_hole_web == 0 ? hex_web : tray_hole_web;
 
 assert(panel_thickness > 0 && hex_across_flats > 0 && hex_web > 0);
 assert(!include_tray || (tray_wall > 0 && tray_bottom > 0 && tray_bottom < tray_height));
-assert(!include_tray || (tray_side_clearance > 0 && tray_side_clearance < rail_width));
-assert(pin_diameter > 0 && pin_diameter < pin_hole_diameter
-       && pin_length > socket_depth && pin_length < 2 * socket_depth);
-assert(width > 2 * corner_width && depth > 4 * panel_border);
+assert(!include_tray || (tray_side_clearance > 0 && (!include_guides || tray_side_clearance < rail_width)));
+assert(!include_pins || (pin_diameter > 0 && pin_diameter < pin_hole_diameter
+       && pin_length > socket_depth && pin_length < 2 * socket_depth));
+assert((!include_pins || width > 2 * corner_width) && depth > 4 * panel_border);
 assert(!include_tray || tray_height <= max_tray_height + 0.00001,
        str("Vanička by zasahovala do rohů pro čepy. Maximální výška je ", max_tray_height, " mm."));
 function valid_pattern(p) = p == "hex" || p == "circle" || p == "diamond" || p == "square"
@@ -162,20 +164,20 @@ module cabinet() {
             side_at(width - wall, module_right_solid);
             back();
 
-            for (x = [0, width - corner_width], y = [0, depth - corner_width]) {
+            if (include_pins) for (x = [0, width - corner_width], y = [0, depth - corner_width]) {
                 translate([x, y, 0])
                     cube([corner_width, corner_width, corner_height]);
                 translate([x, y, height - corner_height])
                     cube([corner_width, corner_width, corner_height]);
             }
 
-            for (x = [wall - eps, width - wall - rail_width])
+            if (include_guides) for (x = [wall - eps, width - wall - rail_width])
                 translate([x, 0, wall - eps])
                     cube([rail_width + eps, depth - wall + eps,
                           rail_height - wall + eps]);
         }
 
-        for (x = [corner_width / 2, width - corner_width / 2],
+        if (include_pins) for (x = [corner_width / 2, width - corner_width / 2],
              y = [corner_width / 2, depth - corner_width / 2]) {
             translate([x, y, -eps])
                 cylinder(h = socket_depth + eps, d = pin_hole_diameter, $fn = 32);
@@ -244,9 +246,10 @@ if (part == "modul")
 else if (part == "box") {
     if (include_tray) tray();
 }
-else if (part == "cepy")
-    for (x = [0, 11], y = [0, 11])
+else if (part == "cepy") {
+    if (include_pins) for (x = [0, 11], y = [0, 11])
         translate([x, y, 0]) stacking_pin();
+}
 else {
     color("#96b5bc") cabinet();
     if (include_tray) color("#efac66")

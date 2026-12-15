@@ -1,3 +1,4 @@
+import {trayBaseHeight} from './parameters.js';
 import { joinedCorners } from './grid.js';
 // One binary STL with separate closed shells in their assembled positions.
 // Match the back-down module rotation used in viewer.js. Trays are fully inserted.
@@ -35,7 +36,7 @@ function orientPart(data, used, kind, x, z, v) {
       dz-=v.pin_length/2;
     } else if(!module){
       dx+=wall+v.tray_side_clearance;
-      dz+=wall+v.socket_depth+.3;
+      dz+=trayBaseHeight(v);
     }
     for(let j=0;j<48;j+=12){
       const a=data.getFloat32(start+j,true),b=data.getFloat32(start+j+4,true),c=data.getFloat32(start+j+8,true);

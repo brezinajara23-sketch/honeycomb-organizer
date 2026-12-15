@@ -1,3 +1,4 @@
+import {trayBaseHeight} from './parameters.js';
 import {partColor} from './colors.js';
 import * as THREE from 'three';
 import { OrbitControls } from './vendor/OrbitControls.js';
@@ -82,7 +83,7 @@ export function makeViewer(host, selectCell, openCell) {
     for (const entry of entries) {
       const {parts,values,x=0,z=0,active=true}=entry;
       const cell=view==='grid'?entry:null;
-      const { module_depth: depth, panel_thickness: wall, socket_depth: socket,
+      const { module_depth: depth, panel_thickness: wall,
               tray_side_clearance: clearance } = values;
       if (view !== 'tray') {
         const geometry = parseGeometry(parts.module);
@@ -100,7 +101,7 @@ export function makeViewer(host, selectCell, openCell) {
       if (view !== 'module' && parts.tray) {
         const material=new THREE.MeshStandardMaterial({color:partColor(values,'tray'),roughness:.8,emissive:0xc9f9e9,emissiveIntensity:0});
         const tray = new THREE.Mesh(parseGeometry(parts.tray), material);
-        if (view !== 'tray') tray.position.set(x + wall + clearance, active ? -depth * extension : 0, z + wall + socket + .3);
+        if (view !== 'tray') tray.position.set(x + wall + clearance, active ? -depth * extension : 0, z + trayBaseHeight(values));
         tray.userData={cell};
         model.add(tray);
         if(cell && active && extension>0){

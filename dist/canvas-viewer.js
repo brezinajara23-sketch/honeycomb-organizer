@@ -1,3 +1,4 @@
+import {trayBaseHeight} from './parameters.js';
 import {colorChannels, partColor} from './colors.js';
 import { bindCellPointer } from './cell-pointer.js';
 const light = [0.35, -0.5, 0.79];
@@ -130,7 +131,7 @@ export function makeCanvasViewer(host, selectCell, openCell) {
       if (view !== 'module' && parts.tray) {
         const t = v.panel_thickness;
         const convert = view !== 'tray'
-          ? (a, b, c) => [a+x+t+v.tray_side_clearance, b-(active ? v.module_depth*extension : 0), c+z+t+v.socket_depth+.3]
+          ? (a, b, c) => [a+x+t+v.tray_side_clearance, b-(active ? v.module_depth*extension : 0), c+z+trayBaseHeight(v)]
           : (a, b, c) => [a, b, c];
         groups.push(decode(parts.tray, convert, colorChannels(partColor(v,'tray')),cell));
       }

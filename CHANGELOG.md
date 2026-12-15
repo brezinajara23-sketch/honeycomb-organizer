@@ -1,6 +1,11 @@
 # Changelog
 
 
+## 0.0.9
+
+- Make stacking pins and tray guides optional, per cell or across the grid.
+- Match previews, tray clearance and exports to the selected hardware.
+
 ## 0.0.8
 
 - Set case and tray colors globally or per cell.

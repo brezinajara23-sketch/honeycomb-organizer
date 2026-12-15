@@ -1,5 +1,5 @@
 import {colorDefaults, partColor} from './colors.js';
-import { defaults, maximumTrayHeight, validate } from './parameters.js';
+import { defaults, hasPins, maximumTrayHeight, validate } from './parameters.js';
 
 export const MAX_GRID_SIZE = 4;
 export const commonKeys = ['module_depth', 'corner_width', 'socket_depth', 'pin_diameter',
@@ -127,9 +127,10 @@ export function changeTopology(grid, selected, action) {
 }
 
 export function joinedCorners(cell,cells) {
+  if(!hasPins(cell.values)) return [false,false];
   const inset=cell.values.corner_width/2;
   const positions=[cell.x+inset,cell.x+cell.values.module_width-inset];
-  const below=cells.filter(c=>Math.abs(c.z+c.values.module_height-cell.z)<1e-6);
+  const below=cells.filter(c=>hasPins(c.values) && Math.abs(c.z+c.values.module_height-cell.z)<1e-6);
   return positions.map(x=>below.some(c=>{
     const margin=c.values.corner_width/2;
     return [c.x+margin,c.x+c.values.module_width-margin].some(p=>Math.abs(p-x)<1e-6);

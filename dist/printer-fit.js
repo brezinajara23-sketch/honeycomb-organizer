@@ -1,3 +1,4 @@
+import {hasPins} from './parameters.js';
 export const defaultBuildVolume = [180, 180, 180];
 
 export function validBuildVolume(dimensions) {
@@ -18,8 +19,9 @@ export function printPartDimensions(v) {
   const parts = {
     // The case is exported on its back.
     case: [v.module_width, v.module_height, v.module_depth],
-    pins: [11 + v.pin_diameter, 11 + v.pin_diameter, v.pin_length],
+
   };
+  if(hasPins(v)) parts.pins = [11 + v.pin_diameter, 11 + v.pin_diameter, v.pin_length];
   if(v.include_tray) parts.tray = [
     v.module_width - 2 * (v.panel_thickness + v.tray_side_clearance),
     v.module_depth - v.panel_thickness - v.tray_back_clearance,
