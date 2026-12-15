@@ -64,3 +64,20 @@ test('grid pins follow the exposed faces of each cell and omit internal seams',(
   assert.deepEqual(left,right);
   assert.ok(left.every(([y,z])=>z>90 && y<defaults.module_depth-defaults.panel_thickness-3));
 });
+
+test('narrow 1x2 Flat frame uses only outer corner catches and a flush back',()=>{
+  const layout=gridLayout({...newGrid(),rows:2,columns:1,widths:[50],heights:[50,50],
+    common:{module_depth:55,tray_height:25}});
+  const plan=panelPlan(layout,layout.cells[0].values);
+  const vars=Object.fromEntries(plan.config.split('\n').map(line=>{
+    const [key,value]=line.slice(0,-1).split('=');
+    return [key,JSON.parse(value)];
+  }));
+  for(const [ends,size] of [[vars.xc,50],[vars.yc,100]]){
+    assert.equal(ends.length,2);
+    assert.ok(ends[0]<14 && ends[1]>size-14);
+    assert.equal(ends[0]+ends[1],size);
+  }
+  assert.equal(plan.parts.find(p=>p[0]==='shelf')[2][1],55-defaults.panel_thickness-0.35);
+  assert.equal(plan.parts.filter(p=>p[1]).length,6);
+});

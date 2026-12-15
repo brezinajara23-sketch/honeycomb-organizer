@@ -2,7 +2,6 @@ const labels = {
   "Soubory v ZIPu": "Files in ZIP",
   "Samostatné díly": "Individual parts",
   "Rám buňky": "Cell frame",
-  "Panely vedle sebe · beta": "Panels side by side · beta",
   "Panely zvlášť · beta": "Separate panels · beta",
   "Díly a plán mřížky": "Parts and grid layout",
 

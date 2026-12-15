@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.0.17
+
+- Rename single-file panel exports to Flat. Restore per-cell perforations on the back and localize reinforcement around joints and pin sockets.
+- Use flush rear dovetails and corner snap hooks. Reprint mating panels together because the joints have moved.
+
 ## 0.0.16
 
 - Add reinforced pin sockets on exposed faces to flat frame exports. Panel frames use their own socket spacing to clear the inset back and joints. Export pins separately.

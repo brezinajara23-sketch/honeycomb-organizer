@@ -11,10 +11,11 @@ export function panelPlan(layout, base, en=false) {
   const t=base.panel_thickness;
   if(t<2.4 || cells.some(c=>c.values.panel_thickness!==t))
     throw Error(en?'Use the same panel thickness of at least 2.4 mm throughout.':'Pro západky nastav všude stejnou tloušťku panelu alespoň 2,4 mm.');
-  const mid=(a,end)=>a.map((v,i)=>(v+(a[i+1]??end))/2);
-  const vars={xs:[...x,w],ys:[...y,h],cols:x.slice(1),rows:y.slice(1),xc:mid(x,w),yc:mid(y,h)};
+  const corners=(length,offset)=>[offset,length-offset];
+  const vars={xs:[...x,w],ys:[...y,h],cols:x.slice(1),rows:y.slice(1),
+    xc:corners(w,t+9.5),yc:corners(h,t+10.2)};
   // Only external faces connect to other frames. Keep the rear pads clear
-  // of the inset back and place side pads above/below the deck pads.
+  // of the flush back and place side pads above/below the deck pads.
   const pad=base.pin_hole_diameter/2+1.5;
   const full=t+base.socket_depth;
   const inset=Math.max(base.corner_width/2,t+pad+0.5);
@@ -42,7 +43,7 @@ export function panelPlan(layout, base, en=false) {
   const rise=lift(sides?sideRise:sockets.bottom.length?base.socket_depth:0);
   const shelfRise=lift(sides?sideRise+t/2:0);
   const runnerStart=(sides?full:t)+0.35;
-  Object.assign(vars,{pad,runnerStart,rise,shelfRise,solidEnd:rearInset+pad+1});
+  Object.assign(vars,{pad,runnerStart,rise,shelfRise});
   for(const [key,pts] of Object.entries(sockets)) vars[key+'_holes']=pts;
   const config=Object.entries(vars).map(([k,v])=>k+'='+JSON.stringify(v)+';').join('\n');
   const thick=side=>sockets[side].length?full:t;
@@ -51,8 +52,8 @@ export function panelPlan(layout, base, en=false) {
     ['left','cheek();',[d,h,thick('left')]],['right','cheek(true);',[d,h,thick('right')]],
     ['back','rear_panel();',[w,h,t]],
   ];
-  if(x.length>1) parts.push(['upright','divider(true);',[h,d-3-t-0.35,t],x.length-1]);
-  if(y.length>1) parts.push(['shelf','divider(false);',[w,d-3-t-0.35,t+shelfRise],y.length-1]);
+  if(x.length>1) parts.push(['upright','divider(true);',[h,d-t-0.35,t],x.length-1]);
+  if(y.length>1) parts.push(['shelf','divider(false);',[w,d-t-0.35,t+shelfRise],y.length-1]);
   const values={...base,module_width:w,module_height:h,module_depth:d,include_tray:false,
     pin_top:false,pin_bottom:false,pin_left:false,pin_right:false};
   for(const c of cells) {
@@ -72,15 +73,15 @@ export function instructions(plan,en) {
   return (en ? [
     'Flat frame prototype · mm · print as oriented, no supports. Test fit before printing duplicates.',
     'Slide the slotted shelves and uprights together from opposite ends. Shelf runners face up, shelf slots face front.',
-    'Insert the back tabs into the bottom and lid, seating any upright tenons at the same time. Wide dovetail openings face out.',
+    'Insert the flared back tabs (narrow face outward) into the bottom and lid, seating any upright tenons at the same time. Wide dovetail openings face out.',
     'Slide both sides inward over the dovetails and shelf tenons. Gently depress the back hooks until they click into the outer recesses. Stop if binding.',
-    'Sockets on the outer faces match other panel frames. Export the pins separately. Shared panels use the selected cell settings. Solid strips reinforce the divider joints. Trays have at least 4 mm rear allowance including the 3 mm inset.',
+    'Sockets on the outer faces match other panel frames. Export the pins separately. Shared panels use the selected cell settings. Solid strips reinforce the divider joints. Trays have at least 4 mm rear allowance with the back flush.',
   ] : [
     'Prototyp rámu · mm · tiskni v uložené orientaci bez podpěr. Před tiskem kopií vyzkoušej spoje.',
     'Zasuň police a svislé příčky proti sobě do polovičních zářezů. Vodítka polic nahoru a zářezy polic dopředu.',
-    'Zasaď záda do dna a víka, současně usaď výstupky svislých příček. Širší ústí rybin směřují ven.',
+    'Zasaď záda užší stranou rybin ven do dna a víka, současně usaď výstupky svislých příček. Širší ústí rybin směřují ven.',
     'Nasuň bočnice zleva a zprava na rybiny i výstupky polic. Jemně stlač háčky zad, až zapadnou do vnějších vybrání. Pokud se spoj příčí, netlač silou.',
-    'Otvory na vnějších stěnách pasují k dalším panelovým rámům. Čepy exportuj zvlášť. Společné panely používají nastavení vybrané buňky. Kolem spojů příček jsou plné pásy. Rezerva za vaničkou je alespoň 4 mm včetně odsazení zad o 3 mm.',
+    'Otvory na vnějších stěnách pasují k dalším panelovým rámům. Čepy exportuj zvlášť. Společné panely používají nastavení vybrané buňky. Kolem spojů příček jsou plné pásy. Rezerva za vaničkou je alespoň 4 mm se zády v rovině zadní hrany.',
   ]).concat('',plan.parts.map(([name,,dims,n=1])=>n+' × '+name+'  '+dims.map(v=>+v.toFixed(2)).join(' × ')+' mm')).join('\n');
 }
 
