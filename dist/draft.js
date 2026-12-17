@@ -81,7 +81,7 @@ export function draft(v,tray=false){
     }
   }
   panel(tray?'floor':'bottom',W,D,b,(x,y,z)=>[x,y,z]);
-  panel('back',W,H,a,(x,z,y)=>[x,D-y,z]);
+  if(tray || !v.open_back) panel('back',W,H,a,(x,z,y)=>[x,D-y,z]);
   for(const x of [0,W-a]) panel(x?'right':'left',D,H,a,(y,z,u)=>[x+u,y,z]);
   if(tray){
     panel('front',W,H,a,(x,z,y)=>[x,a-y,z]);

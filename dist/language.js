@@ -1,4 +1,9 @@
 const labels = {
+  "Zpět":"Back",
+  "Náhled Flat":"Flat preview",
+  "Rozložené díly":"Laid out",
+  "Sestaveno":"Assembled",
+  "Bez zad modulu": "Open back",
   "Soubory v ZIPu": "Files in ZIP",
   "Samostatné díly": "Individual parts",
   "Rám buňky": "Cell frame",
@@ -11,7 +16,7 @@ const labels = {
   "Mřížka po panelech · beta": "Flat grid · beta",
   "Společné panely a křížové příčky pro průběžné řady a sloupce. Rám podle vybrané buňky s otvory podle nastavení.": "Shared panels and cross-laps for continuous rows and columns. Uses selected cell frame settings with configured outer sockets.",
   "Buňka po panelech · beta": "Flat cell · beta",
-  "Pět plochých panelů s rybinami a otvory podle nastavení. Vanička zůstane vcelku.": "Five flat panels with dovetails and configured sockets. Tray prints in one piece.",
+  "Ploché panely s rybinami a otvory podle nastavení. Vanička zůstane vcelku.": "Flat panels with dovetails and configured sockets. Tray prints in one piece.",
   "Nahoře": "Top",
   "Dole": "Bottom",
   "Vpravo": "Right",

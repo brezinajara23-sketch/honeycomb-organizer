@@ -59,6 +59,7 @@ export const defaults = {
   hole_shape: 'hex',
   tray_hole_shape: 'same',
   tray_grid: '',
+  open_back: false,
   include_tray: true,
   pin_top: true,
   pin_bottom: true,

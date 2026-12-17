@@ -20,6 +20,7 @@ module_top_solid = false;
 module_bottom_solid = false;
 module_left_solid = false;
 module_right_solid = false;
+open_back = false;
 module_back_solid = false;
 
 /* [Výsuvná vanička] */
@@ -175,7 +176,7 @@ module cabinet() {
                 honeycomb_panel(width, depth, panel_border, panel_border, module_top_solid);
             side_at(0, module_left_solid);
             side_at(width - wall, module_right_solid);
-            back();
+            if (!open_back) back();
 
             if (include_pins) for (x = [0, width - corner_width], y = [0, depth - corner_width]) {
                 if (pin_bottom) translate([x, y, 0])

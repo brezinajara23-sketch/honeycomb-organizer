@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {dividerLayout,gridSpec,trackControl} from '../dist/dividers.js';
+import {dividerLayout,gridSpec,trackControl,ratioPair} from '../dist/dividers.js';
 import {defaults} from '../dist/parameters.js';
 test('tray segments respect shared wall overrides and proportional sizing',()=>{
   assert.equal(dividerLayout(defaults).segments.length,0);
@@ -44,4 +44,9 @@ test('divider units round trip and preserve relative sibling sizes',()=>{
   }
   assert.equal(trackControl([1,1],0,120,'mm').weight(40),0.5);
   assert.equal(trackControl([1,1],0,120,'percent').weight(75),3);
+});
+
+test('integer ratio represents the selected track against all others',()=>{
+  assert.deepEqual(ratioPair([1,1,2],0),[1,3]);
+  assert.deepEqual(ratioPair([1.5,1],0),[3,2]);
 });

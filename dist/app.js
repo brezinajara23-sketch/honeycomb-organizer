@@ -42,6 +42,7 @@ const readSettings = () => ({
   ...Object.fromEntries(fields.map(([key]) => [key, form.elements[key].valueAsNumber])),
   ...Object.fromEntries(Object.keys(colorDefaults).map(key=>[key,form.elements[key].value])),
   hole_shape: form.elements.hole_shape.value,
+  open_back: form.elements.open_back.checked,
   tray_grid: form.elements.tray_grid.value,
   tray_hole_shape: form.elements.tray_hole_shape.value,
   include_tray: form.elements.include_tray.checked,
@@ -181,7 +182,12 @@ for (const [index, [title, open, rows]] of sections.entries()) {
     wrap.append(field,range);
     list.append(wrap);
   }
-  if (index === 1) list.append(panelOptions('module'));
+  if (index === 1) {
+    const back=document.createElement('label');
+    back.className='include-tray';
+    back.innerHTML='<input type="checkbox" name="open_back"> Bez zad modulu';
+    list.append(back,panelOptions('module'));
+  }
   if (index === 2) {
     const hint = document.createElement('div');
     hint.id = 'tray-height-limit';
@@ -320,6 +326,7 @@ function update(message) {
     field.disabled = busy || (!!trayOnly && !values.include_tray) || featureOff(field);
   }
   for (const node of form.querySelectorAll('[data-tray-only="true"]')) node.hidden = !values.include_tray;
+  form.elements.module_back_solid.closest('label').hidden=values.open_back;
   byId('hole-size-label').textContent = t(holeShapes[values.hole_shape]?.[1] || 'Velikost otvoru');
   for(const node of form.querySelectorAll('[data-feature]')) node.hidden=featureOff(node);
   const currentSides=pinSides.filter(key=>values[key]).length;
@@ -345,6 +352,7 @@ function update(message) {
       (kind==='pins' && !hasPins(values));
     button.disabled = busy || !source || ((kind === 'grid' || kind.startsWith('panel-grid') || kind === 'assembled') ? !!gridIssue : !!issue);
   }
+  byId('flat-preview').disabled=!viewer || busy || !source || !!issue || (view==='grid' && !!gridIssue);
   syncResetButtons(layout,values);
   const target = issue ? layout.cells.find(isSelected) : gridIssue;
   const problem = issue || (target && validate(target.values));
@@ -382,6 +390,7 @@ function displayKey(layout, values) {
 }
 
 function show(shouldFrame = false) {
+  if(byId('flat-dialog').open)return;
   const values = readSettings();
   const layout = gridLayout(grid);
   if (validate(values) || (view === 'grid' && layout.cells.some(c=>validate(c.values)))) return;
@@ -866,6 +875,35 @@ for(const button of formatButtons) {
 }
 syncExportFormat();
 
+byId('flat-preview').onclick=()=>{
+  const full=view==='grid';
+  run(()=>downloadModel(full?'panel-grid-single':'panels-single','preview'),full);
+};
+
+async function previewFlat(groups,plan,layout){
+  const {previewParts}=await import('./flat-preview.js');
+  const dialog=byId('flat-dialog');
+  const host=byId('viewport');
+  const loose=byId('flat-loose'),built=byId('flat-built');
+  function display(assembled){
+    loose.setAttribute('aria-pressed',String(!assembled));
+    built.setAttribute('aria-pressed',String(assembled));
+    viewer.show(previewParts(groups,plan,layout,assembled),'tray',true,0);
+  }
+  loose.onclick=()=>display(false);
+  built.onclick=()=>display(true);
+  byId('flat-close').onclick=()=>dialog.close();
+  dialog.onclose=()=>{
+    loose.onclick=built.onclick=null;
+    dialog.onclose=null;
+    byId('live').before(host);
+    show(true);
+  };
+  dialog.append(host);
+  dialog.showModal();
+  try {display(false)} catch(error){dialog.close();throw error}
+}
+
 async function downloadModel(key, format) {
   const values=readSettings();
   const label=cellLabel(selected.row,selected.column);
@@ -877,7 +915,7 @@ async function downloadModel(key, format) {
       depth:values.module_depth,cells:[{x:0,z:0,label,values}]};
     const plan=panelPlan(layout,values,english);
     const large=plan.oversize(buildVolume);
-    if(large.length && !confirm((english?'Larger than your printer. Export anyway?':'Přesahuje tiskový prostor. Přesto exportovat?')+
+    if(format!=='preview' && large.length && !confirm((english?'Larger than your printer. Export anyway?':'Přesahuje tiskový prostor. Přesto exportovat?')+
       '\n'+large.map(([name,,dims])=>name+' · '+dims.map(v=>+v.toFixed(2)).join(' × ')+' mm').join('\n'))) return;
     const {zipSync,strToU8}=await import('./vendor/fflate.js');
     const template=source+'\n'+plan.config+'\n'+await fetchFile('panels.scad')+'\n';
@@ -894,6 +932,7 @@ async function downloadModel(key, format) {
       }
       files[name+(qty>1?'-x'+qty:'')+'.'+format]=await exportPart(call?'module':'tray',meshes.get(id),v,name,format);
     }
+    if(format==='preview')return previewFlat(groups,plan,layout);
     if(single){
       const objects=spreadPanels(groups);
       const data=format==='3mf'?(await import('./export-3mf.js')).export3MF(objects)

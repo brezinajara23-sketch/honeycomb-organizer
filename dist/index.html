@@ -158,13 +158,14 @@
                 <button data-export="panel-grid" type="button" disabled><span>Panely zvlášť · beta</span><strong>ZIP</strong><small>Společné panely a křížové příčky pro průběžné řady a sloupce. Rám podle vybrané buňky s otvory podle nastavení.</small></button>
               </section>
               <section class="export-group"><h3>Vybraná buňka</h3>
-                <button data-export="panels" type="button" disabled><span>Panely zvlášť · beta</span><strong>ZIP</strong><small>Pět plochých panelů s rybinami a otvory podle nastavení. Vanička zůstane vcelku.</small></button>
+                <button data-export="panels" type="button" disabled><span>Panely zvlášť · beta</span><strong>ZIP</strong><small>Ploché panely s rybinami a otvory podle nastavení. Vanička zůstane vcelku.</small></button>
               </section>
             </div>
             <button data-export="scad" type="button" disabled><span>Zdroj</span><strong>OpenSCAD</strong><small>Upravitelný model vybrané buňky pro OpenSCAD.</small></button>
             <p id="export-description" aria-hidden="true" hidden></p>
           </div>
         </div>
+        <div class="flat-actions"><button type="button" id="flat-preview">Náhled Flat</button></div>
         <div id="viewport" tabindex="0" aria-label="Otočný 3D náhled STL"></div>
         <div id="live" role="status"></div><button id="jump" type="button" hidden></button><div class="preview-footer"><span id="dimensions"></span>
           <label id="tray-position-label" class="position-label">Vysunutí vaničky
@@ -178,6 +179,13 @@
     </section>
   </main>
   <span id="toolbar-tooltip" aria-hidden="true" hidden></span>
+  <dialog id="flat-dialog" aria-label="Náhled Flat">
+    <div class="flat-actions">
+      <button id="flat-loose" type="button">Rozložené díly</button>
+      <button id="flat-built" type="button">Sestaveno</button>
+      <button id="flat-close" type="button">Zpět</button>
+    </div>
+  </dialog>
   <footer><a href="./vendor/licenses.txt">Použité knihovny</a></footer>
   <script type="module" src="./app.js"></script>
 </body>

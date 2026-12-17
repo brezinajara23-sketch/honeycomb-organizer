@@ -1,4 +1,4 @@
-import {gridSpec,dividerLayout,trackControl} from './dividers.js';
+import {gridSpec,dividerLayout,trackControl,ratioPair} from './dividers.js';
 import {english,t} from './language.js';
 import {holeShapes} from './parameters.js';
 
@@ -46,6 +46,7 @@ export function dividerEditor(list,read){
       select.onchange=()=>action(select.value);
       label.append(title,select);
       body.append(label);
+      return label;
     }
     const numbers=n=>Object.fromEntries(Array.from({length:n},(_,k)=>[k+1,k+1]));
     for(const axis of ['x','y']){
@@ -56,8 +57,8 @@ export function dividerEditor(list,read){
     }
     if(xs.length*ys.length===1)return;
     const patterns={solid:tr('Plná','Solid'),...Object.fromEntries(Object.entries(holeShapes).map(([id,[label]])=>[id,t(label)]))};
-    pick(tr('Všechny stěny','All dividers'),s.pattern,patterns,value=>{s.pattern=value;s.walls={};save()});
-    pick(tr('Tloušťka (mm)','Thickness (mm)'),s.thickness,{'1.2':'1.2','1.6':'1.6',2:2,'2.4':'2.4',3:3},n=>{s.thickness=+n;save()});
+    const patternField=pick(tr('Všechny stěny','All dividers'),s.pattern,patterns,value=>{s.pattern=value;s.walls={};save()});
+    const thicknessField=pick(tr('Tloušťka (mm)','Thickness (mm)'),s.thickness,{'1.2':'1.2','1.6':'1.6',2:2,'2.4':'2.4',3:3},n=>{s.thickness=+n;save()});
     function addSlider(title,suffix,min,max,step,initial,apply){
       const row=document.createElement('div');
       row.className='track-size';
@@ -71,11 +72,18 @@ export function dividerEditor(list,read){
         input.setAttribute('aria-label',title+' '+suffix);
         Object.assign(input,{min,max,step,value:+initial.toFixed(2)});
       }
+      if(suffix==='%'){
+        slider.min=Math.ceil(min);
+        slider.max=Math.floor(max);
+        slider.step=1;
+        slider.value=initial;
+        number.step='any';
+      }
       function change(value){
         const next=Math.max(min,Math.min(max,Number.isFinite(value)?value:+slider.value));
         slider.value=next;
-        number.value=slider.value;
-        apply(+slider.value);
+        number.value=+next.toFixed(2);
+        apply(+number.value);
         save(true);
       }
       slider.oninput=()=>change(slider.valueAsNumber);
@@ -83,7 +91,27 @@ export function dividerEditor(list,read){
       number.onkeydown=event=>{
         if(event.key==='Enter'){event.preventDefault();number.blur()}
       };
-      row.append(label,number,suffix,slider);
+      const editor=document.createElement('div');
+      editor.className='track-editor';
+      editor.append(number);
+      if(suffix==='%'){
+        function bump(delta){change(number.valueAsNumber+delta)}
+        for(const delta of [1,-1]){
+          const arrow=document.createElement('button');
+          arrow.type='button';
+          arrow.textContent=delta>0?'▲':'▼';
+          arrow.setAttribute('aria-label',title+(delta>0?' +1 %':' −1 %'));
+          arrow.onclick=()=>bump(delta);
+          editor.append(arrow);
+        }
+        number.addEventListener('keydown',event=>{
+          if(['ArrowUp','ArrowDown'].includes(event.key)){
+            event.preventDefault();
+            bump(event.key==='ArrowUp'?1:-1);
+          }
+        });
+      }
+      row.append(label,editor,suffix,slider);
       body.append(row);
       return label;
     }
@@ -97,6 +125,10 @@ export function dividerEditor(list,read){
       heightLabel.textContent=Number.isFinite(mm)?heightTitle+' · '+mm.toFixed(1)+' mm':heightTitle;
     }
     showHeight();
+    const advanced=document.createElement('div');
+    advanced.className='advanced-only divider-advanced';
+    body.append(advanced);
+    advanced.append(patternField,thicknessField);
     const map=document.createElement('div');
     map.className='tray-map';
     for(let b=ys.length-1;b>=0;b--)for(let a=0;a<xs.length;a++){
@@ -145,12 +177,46 @@ export function dividerEditor(list,read){
       const tracks=axis==='x'?xs:ys;
       const available=tracks.reduce((sum,track)=>sum+track.size,0);
       if(!Number.isFinite(available)||available<=3*tracks.length)continue;
+      const title=axis==='x'?tr('Šířka sloupce ','Column width ')+String.fromCharCode(65+i):tr('Hloubka řady ','Row depth ')+(j+1);
+      if(unit==='ratio'){
+        const row=document.createElement('div');
+        row.className='ratio-row';
+        const label=document.createElement('span');
+        label.textContent=title+tr(' / ostatní',' / remaining');
+        const pair=ratioPair(s[axis],k);
+        const inputs=pair.map((value,n)=>{
+          const input=document.createElement('input');
+          input.type='text';
+          input.inputMode='numeric';
+          input.value=value;
+          input.maxLength=7;
+          input.setAttribute('aria-label',title+(n?tr(' – ostatní',' – remaining'):''));
+          return input;
+        });
+        const rest=s[axis].reduce((sum,w,n)=>n===k?sum:sum+w,0);
+        for(const input of inputs){
+          input.oninput=()=>{
+            input.value=input.value.replace(/[^0-9]/g,'');
+            const [a,b]=inputs.map(el=>Number(el.value));
+            if(!a||!b)return;
+            s[axis][k]=rest*a/b;
+            refreshMap();
+            save(true);
+          };
+          input.onblur=()=>{
+            if(!Number(input.value))draw(true);
+          };
+          input.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();input.blur()}};
+        }
+        row.append(label,inputs[0],':',inputs[1]);
+        body.append(row);
+        continue;
+      }
       const control=trackControl(s[axis],k,available,unit);
       const min=Math.ceil(control.min*100-1e-8)/100;
       const max=Math.floor(control.max*100+1e-8)/100;
       if(max<min || min<=0)continue;
-      const title=axis==='x'?tr('Šířka sloupce ','Column width ')+String.fromCharCode(65+i):tr('Hloubka řady ','Row depth ')+(j+1);
-      const suffix=unit==='percent'?'%':unit==='mm'?'mm':'×';
+      const suffix=unit==='percent'?'%':'mm';
       addSlider(title,suffix,min,max,0.01,control.value,value=>{
         s[axis][k]=control.weight(value);
         refreshMap();
@@ -163,6 +229,7 @@ export function dividerEditor(list,read){
     if(i+1<xs.length)wall(tr('Pravá','Right'),'x'+i+'_'+j);
     if(j)wall(tr('Přední','Front'),'y'+i+'_'+(j-1));
     if(j+1<ys.length)wall(tr('Zadní','Rear'),'y'+i+'_'+j);
+    while(advanced.nextElementSibling)advanced.append(advanced.nextElementSibling);
   }
   return draw;
 }

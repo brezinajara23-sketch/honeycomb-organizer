@@ -102,3 +102,14 @@ export function trackControl(weights,index,available,unit){
     }
   };
 }
+
+// Recover the smallest integer pair for existing fractional track weights.
+export function ratioPair(weights,index){
+  const rest=weights.reduce((sum,w,k)=>k===index?sum:sum+w,0);
+  const ratio=weights[index]/rest;
+  for(let b=1;b<=10000;b++){
+    const a=Math.round(ratio*b);
+    if(a>0 && (Math.abs(a/b-ratio)<1e-9 || b===10000))return [a,b];
+  }
+  return [1,10000];
+}

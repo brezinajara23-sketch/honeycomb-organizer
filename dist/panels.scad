@@ -76,12 +76,12 @@ module deck_body(top) {
         cube([width,depth,wall]);
         bands(xs,depth,edge,top?module_top_solid:module_bottom_solid) {
             anchors(top?top_holes:bottom_holes);
-            catches(xc,7);
+            if(!open_back) catches(xc,7);
         }
         pairs(width) translate([-eps,0,0]) rotate([90,0,90])
             linear_extrude(wall+fit+eps) keys() tail(fit);
         through(cols);
-        for(cx=xc) translate([cx,depth,-eps]) mirror([0,1,0])
+        if(!open_back) for(cx=xc) translate([cx,depth,-eps]) mirror([0,1,0])
             linear_extrude(wall+2*eps) back_key(fit+0.1);
     }
     if(!top) runners(rise);
@@ -104,10 +104,10 @@ module cheek_body(right) {
         rotate([0,0,90]) mirror([0,1,0])
             bands(ys,depth,rim,right?module_right_solid:module_left_solid) {
                 anchors([for(p=right?right_holes:left_holes) [p[1],p[0]]]);
-                catches(yc,7);
+                if(!open_back) catches(yc,7);
             }
         rotate([0,0,90]) mirror([0,1,0]) through(rows);
-        for(cy=yc) translate([depth,cy,-eps]) rotate([0,0,90])
+        if(!open_back) for(cy=yc) translate([depth,cy,-eps]) rotate([0,0,90])
             linear_extrude(wall+2*eps) back_key(fit+0.1);
     }
 }

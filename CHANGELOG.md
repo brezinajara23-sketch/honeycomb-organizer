@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.0.24
+
+- Preview actual Flat parts laid out or assembled for a selected cell or the full grid.
+- Allow open backs in standard and Flat frames.
+- Simplify divider settings and add integer ratio pairs, percentage steps and precise numeric inputs.
+
 ## 0.0.23
 
 - Adjust divider height from 40% to 100% in 1% steps with a live millimetre readout.

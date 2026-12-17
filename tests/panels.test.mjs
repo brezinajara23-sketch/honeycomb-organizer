@@ -87,3 +87,8 @@ test('low frames avoid overlapping rear dovetails',()=>{
   const p=panelPlan(layout,layout.cells[0].values);
   assert.match(p.config,/yc=\[18\];/);
 });
+
+test('open Flat frames omit the back',()=>{
+  const plan=panelPlan(gridLayout(newGrid()),{...defaults,open_back:true});
+  assert.equal(plan.parts.some(([name])=>name==='back'),false);
+});
