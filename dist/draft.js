@@ -58,11 +58,12 @@ export function draft(v,tray=false){
   const p=tray&&v.tray_hole_shape!=='same'?v.tray_hole_shape:v.hole_shape;
   const s=(tray&&v.tray_hole_size)||v.hex_across_flats,g=(tray&&v.tray_hole_web)||v.hex_web;
   const out=[],border=v.panel_border;
-  function panel(name,w,h,thick,map,pattern=p){
+  function panel(name,w,h,thick,map,pattern=p,profile=[]){
     const grip=name==='front'?v.grip_radius:0;
     const ring=[new Vector2(0,0),new Vector2(w,0),new Vector2(w,h)];
     if(grip) for(let i=0;i<=16;i++) ring.push(new Vector2(w/2+grip*Math.cos(i*Math.PI/16),h-grip*Math.sin(i*Math.PI/16)));
     ring.push(new Vector2(0,h));
+    if(profile.length) ring.splice(2,ring.length-2,...profile.slice().reverse().map(([x,z])=>new Vector2(x,z)));
     const holes=!name||v[(tray?'tray_':'module_')+name+'_solid']?[]:
       openings(w,h,name==='floor'?v.tray_bottom_side_border:border,border,pattern,s,g,grip);
     const faces=ShapeUtils.triangulateShape(ring,holes);
@@ -84,10 +85,10 @@ export function draft(v,tray=false){
   for(const x of [0,W-a]) panel(x?'right':'left',D,H,a,(y,z,u)=>[x+u,y,z]);
   if(tray){
     panel('front',W,H,a,(x,z,y)=>[x,a-y,z]);
-    if(v.tray_grid) for(const [vertical,start,line,len,t,height,pattern] of dividerLayout(v).segments){
+    if(v.tray_grid) for(const [vertical,start,line,len,t,height,pattern,profile] of dividerLayout(v).segments){
       const solid=pattern==='solid'||Math.min(len,height)<=2*border;
       panel(solid?null:'divider',len,height,t,vertical?
-        (u,z,x)=>[line+x,start+u,b+z]:(u,z,y)=>[start+u,line+t-y,b+z],pattern);
+        (u,z,x)=>[line+x,start+u,b+z]:(u,z,y)=>[start+u,line+t-y,b+z],pattern,profile);
     }
   }
   else {

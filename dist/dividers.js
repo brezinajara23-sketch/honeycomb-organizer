@@ -29,22 +29,51 @@ export function dividerLayout(v){
       const reach=a+Math.max(14,radius);
       const nearGrip=vertical ? line<right && line+t>left : line<reach;
       const low=Math.max(0,v.tray_height-v.tray_bottom-radius);
-      const from=Math.max(start,vertical?0:left);
-      const to=Math.min(end,vertical?reach:right);
-      function piece(begin,finish,h){
+      function piece(begin,finish,h,profile=[]){
         if(finish-begin>0.001 && h>0.001)
-          segments.push([vertical,begin,line,finish-begin,t,h,shape]);
+          segments.push([vertical,begin,line,finish-begin,t,h,profile.length?'solid':shape,profile]);
       }
-      if(!nearGrip || low>=height || to<=from){
+      if(!nearGrip || low>=height){
         piece(start,end,height);
         return;
       }
-      // Drop short slivers into the lowered section as well.
-      const first=from-start<t?start:from;
-      const last=end-to<t?end:to;
-      piece(start,first,height);
-      piece(first,last,low);
-      piece(last,end,height);
+      const r=Math.min(6,(height-low)/2);
+      // Two tangent quarter circles connect the flat ledge to the full wall.
+      // Clip the same curve to each grid segment so row boundaries line up.
+      function bend(origin,sign){
+        const points=[];
+        for(let k=0;k<=16;k++){
+          const angle=k*Math.PI/32;
+          points.push([r*Math.sin(angle),low+r*(1-Math.cos(angle))]);
+        }
+        for(let k=0;k<=16;k++){
+          if(k===0 && height-low<=2*r+1e-6)continue;
+          const angle=k*Math.PI/32;
+          points.push([r+r*(1-Math.cos(angle)),height-r+r*Math.sin(angle)]);
+        }
+        const begin=Math.max(start,Math.min(origin,origin+sign*2*r));
+        const finish=Math.min(end,Math.max(origin,origin+sign*2*r));
+        if(finish-begin<=0.001)return;
+        const path=points.map(([d,z])=>[origin+sign*d,z]);
+        if(sign<0)path.reverse();
+        const profile=[];
+        for(let k=1;k<path.length;k++){
+          const [x0,z0]=path[k-1], [x1,z1]=path[k];
+          if(x1<=begin || x0>=finish)continue;
+          if(!profile.length)profile.push([0,z0+(z1-z0)*(begin-x0)/(x1-x0)]);
+          const x=Math.min(finish,x1);
+          profile.push([x-begin,x===x1?z1:z0+(z1-z0)*(x-x0)/(x1-x0)]);
+        }
+        piece(begin,finish,height,profile);
+      }
+      if(!vertical){
+        piece(start,Math.min(end,left-2*r),height);
+        bend(left,-1);
+      }
+      const edge=vertical?reach:right;
+      piece(vertical?start:Math.max(start,left),Math.min(end,edge),low);
+      bend(edge,1);
+      piece(Math.max(start,edge+2*r),end,height);
     }
     // Extend through shared intersections and slightly into the tray walls.
     if(i+1<xs.length) add('x',y.pos-(j?t:0.05),x.pos+x.size,y.size+(j?t:0.05)+(j+1<ys.length?t:0.05));

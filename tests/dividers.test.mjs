@@ -23,3 +23,13 @@ test('front and cross dividers leave space for the finger grip',()=>{
   }
   assert.ok(segments.some(s=>s[5]===v.tray_height-v.tray_bottom));
 });
+
+test('grip transitions join both levels with a 6 mm radius',()=>{
+  const grid={...gridSpec(defaults),x:[1,1],height:100};
+  const {segments}=dividerLayout({...defaults,tray_grid:JSON.stringify(grid)});
+  const [low,bend,high]=segments;
+  assert.equal(bend[3],12);
+  assert.equal(bend[7][0][1],low[5]);
+  assert.equal(bend[7].at(-1)[1],high[5]);
+  assert.ok(bend[7].length>30);
+});

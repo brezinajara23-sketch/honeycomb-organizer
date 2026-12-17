@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.0.21
+
+- Round the divider transitions around the finger grip with adaptive fillets up to 6 mm.
+
 ## 0.0.20
 
 - Lower tray dividers locally around the finger grip. Improve divider editor touch targets and focus handling.

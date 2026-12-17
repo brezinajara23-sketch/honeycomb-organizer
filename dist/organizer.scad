@@ -241,7 +241,10 @@ module tray_divider(seg) {
     translate(vertical?[line,start,tray_bottom-eps]:[start,line+thick,tray_bottom-eps])
         rotate([90,0,vertical?90:0]) linear_extrude(thick)
             difference() {
-                square([len,high+eps]);
+                if(len(seg)>7 && len(seg[7])>0)
+                    polygon(concat([[0,0],[len,0]], [for(i=[len(seg[7])-1:-1:0])
+                        [seg[7][i][0],seg[7][i][1]+eps]]));
+                else square([len,high+eps]);
                 if(pattern!="solid" && min(len,high)>2*panel_border)
                     honeycomb_holes(len,high,panel_border,panel_border,pattern,tray_pattern_size,tray_pattern_web);
             }

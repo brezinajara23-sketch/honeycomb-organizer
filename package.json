@@ -1,6 +1,6 @@
 {
   "name": "honeycomb-organizer",
-  "version": "0.0.20",
+  "version": "0.0.21",
   "private": true,
   "description": "Browser-based designer for stackable 3D-printable organizers and pull-out trays.",
   "type": "module",
