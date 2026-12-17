@@ -37,6 +37,7 @@ tray_back_solid = false;
 tray_left_solid = false;
 tray_right_solid = false;
 tray_floor_solid = false;
+tray_grid = [];
 tray_height = 48;
 tray_wall = 2.0;
 tray_bottom = 2.4;
@@ -234,17 +235,34 @@ module tray_side_holes(at_x) {
                                 tray_pattern, tray_pattern_size, tray_pattern_web);
 }
 
+module tray_divider(seg) {
+    vertical=seg[0]; start=seg[1]; line=seg[2]; len=seg[3];
+    thick=seg[4]; high=seg[5]; pattern=seg[6];
+    translate(vertical?[line,start,tray_bottom-eps]:[start,line+thick,tray_bottom-eps])
+        rotate([90,0,vertical?90:0]) linear_extrude(thick)
+            difference() {
+                square([len,high+eps]);
+                if(pattern!="solid" && min(len,high)>2*panel_border)
+                    honeycomb_holes(len,high,panel_border,panel_border,pattern,tray_pattern_size,tray_pattern_web);
+            }
+}
+
 module tray() {
+    for(seg=tray_grid) tray_divider(seg);
     difference() {
         cube([tray_width, tray_depth, tray_height]);
         translate([tray_wall, tray_wall, tray_bottom])
             cube([tray_width - 2 * tray_wall, tray_depth - 2 * tray_wall,
                   tray_height - tray_bottom + eps]);
+        // Support each divider along its entire first layer.
         if (!tray_floor_solid)
             translate([0, 0, -eps])
                 linear_extrude(tray_bottom + 2 * eps)
                     honeycomb_holes(tray_width, tray_depth, tray_bottom_side_border, panel_border,
-                                tray_pattern, tray_pattern_size, tray_pattern_web);
+                                tray_pattern, tray_pattern_size, tray_pattern_web)
+                        for(seg=tray_grid)
+                            translate(seg[0]?[seg[2]-0.3,seg[1]]:[seg[1],seg[2]-0.3])
+                                square(seg[0]?[seg[4]+0.6,seg[3]]:[seg[3],seg[4]+0.6]);
         if (!tray_front_solid) tray_end_holes(0, with_grip = true);
         if (!tray_back_solid) tray_end_holes(tray_depth - tray_wall);
         if (!tray_left_solid) tray_side_holes(0);

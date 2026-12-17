@@ -260,3 +260,10 @@ button[data-icon] > .icon {width:1.15rem;height:1.15rem;pointer-events:none}
 .export-group h3 {margin:.44rem .3rem;color:var(--muted);font-size:.72rem;letter-spacing:.07em;text-transform:uppercase}
 .export-group:not(:has(button:not([hidden]))) {display:none}
 #export-options [data-export=scad] {margin-top:.25rem}
+.dividers {grid-column:1/-1;border-top:1px solid var(--line);padding-top:.6rem}
+.dividers>div {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.5rem;margin-top:.5rem}
+.dividers label {font-size:.77rem;color:var(--muted)}
+.dividers select {width:100%;margin-top:.2rem}
+.tray-map,.dividers small {grid-column:1/-1}
+.tray-map {display:grid;min-height:110px;gap:2px}
+.tray-map button {min-width:0;padding:2px;font-size:.72rem;border-radius:3px}

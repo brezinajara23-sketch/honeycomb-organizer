@@ -1,3 +1,4 @@
+import {dividerLayout} from './dividers.js';
 import {t,english} from './language.js';
 export const sections = [
   ['Rozměry přihrádky', true, [
@@ -57,6 +58,7 @@ export const defaults = {
   ...Object.fromEntries(fields.map(([key, , value]) => [key, value])),
   hole_shape: 'hex',
   tray_hole_shape: 'same',
+  tray_grid: '',
   include_tray: true,
   pin_top: true,
   pin_bottom: true,
@@ -104,6 +106,11 @@ export function validate(v) {
 
   const width = v.module_width - 2 * (v.panel_thickness + v.tray_side_clearance);
   const depth = v.module_depth - v.panel_thickness - v.tray_back_clearance;
+  if(v.include_tray && v.tray_grid){
+    const {xs,ys}=dividerLayout(v);
+    if([...xs,...ys].some(track=>track.size<3))
+      return ['tray_grid',english?'Allow at least 3 mm per compartment.':'Každé pole potřebuje alespoň 3 mm.'];
+  }
   const openingHeight = maximumTrayHeight(v);
   const shortestPanel = v.include_tray
     ? Math.min(width, depth, v.tray_height) : Math.min(v.module_width, v.module_depth, v.module_height);

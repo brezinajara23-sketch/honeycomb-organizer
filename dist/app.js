@@ -1,3 +1,4 @@
+import {dividerEditor} from './divider-ui.js';
 import {defaultBuildVolume, validBuildVolume, fitsBuildVolume, printPartDimensions} from './printer-fit.js';
 import {colorDefaults} from './colors.js';
 import {gridSTL,assembledParts} from './grid-stl.js';
@@ -41,6 +42,7 @@ const readSettings = () => ({
   ...Object.fromEntries(fields.map(([key]) => [key, form.elements[key].valueAsNumber])),
   ...Object.fromEntries(Object.keys(colorDefaults).map(key=>[key,form.elements[key].value])),
   hole_shape: form.elements.hole_shape.value,
+  tray_grid: form.elements.tray_grid.value,
   tray_hole_shape: form.elements.tray_hole_shape.value,
   include_tray: form.elements.include_tray.checked,
   ...Object.fromEntries(pinSides.map(key=>[key,form.elements[key].checked])),
@@ -111,6 +113,7 @@ setMode(advancedMode);
 byId('simple').onclick = () => { setMode(false); syncResetButtons(); };
 byId('advanced').onclick = () => { setMode(true); syncResetButtons(); };
 const groupIcons = ['ruler', 'holes', 'tray', 'pins'];
+let drawDividers;
 for (const [index, [title, open, rows]] of sections.entries()) {
   const group = document.createElement('details');
   group.open = open || index === 2;
@@ -185,6 +188,7 @@ for (const [index, [title, open, rows]] of sections.entries()) {
     hint.className = 'field-hint';
     hint.dataset.trayOnly = 'true';
     list.append(hint, panelOptions('tray'));
+    drawDividers=dividerEditor(list,readSettings);
   }
   group.append(heading, list);
   form.append(group);
@@ -276,7 +280,7 @@ function refreshGrid(layout) {
   for (const key of Object.keys(editableDefaults)) {
     const field = form.elements[key];
     const mixed = all && layout.cells.some(c=>c.values[key]!==base[key]);
-    field.closest('label').classList.toggle('mixed',mixed);
+    field.closest('label,.dividers').classList.toggle('mixed',mixed);
     if (field.type==='checkbox') field.indeterminate=mixed;
   }
   byId('cell-title').textContent = all ? (isGrid() ? (english?'All assemblies · values from ':'Všechny sestavy · hodnoty z ')+cellLabel(selected.row,selected.column) : t('Všechny sestavy')) : `${english?"Cell":"Buňka"} ${cellLabel(selected.row, selected.column)}`;
@@ -298,6 +302,7 @@ function syncViewButtons(values) {
 }
 
 function update(message) {
+  drawDividers();
   const values = readSettings();
   const issue = validate(values);
   const layout = gridLayout(grid);
@@ -353,7 +358,8 @@ function update(message) {
       setScope(false);
       selectCell(target.row,target.column);
     }
-    const field = form.elements[problem[0]];
+    const field = problem[0]==='tray_grid'?form.querySelector('.dividers select'):form.elements[problem[0]];
+    if(problem[0]==='tray_grid') field.closest('.dividers').parentElement.closest('details').open=true;
     if (form.classList.contains('simple') && field.closest('.advanced-only')) { setMode(true); syncResetButtons(); }
     field.closest('details').open = true;
     field.focus({preventScroll:true});

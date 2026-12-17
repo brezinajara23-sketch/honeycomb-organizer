@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.0.19
+
+- Add integrated tray dividers with weighted rows and columns, individually removable walls, perforation patterns and reinforced floor strips.
+
 ## 0.0.18
 
 - Replace rear snap hooks with sliding dovetails on both sides. Reprint the back and both side panels together. Existing decks and shelves still fit.
