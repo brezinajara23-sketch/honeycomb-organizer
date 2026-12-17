@@ -359,7 +359,8 @@ function update(message) {
       selectCell(target.row,target.column);
     }
     const field = problem[0]==='tray_grid'?form.querySelector('.dividers select'):form.elements[problem[0]];
-    if(problem[0]==='tray_grid') field.closest('.dividers').parentElement.closest('details').open=true;
+    if(problem[0]==='tray_grid' && byId('divider-options').hidden)
+      form.querySelector('.dividers > button').click();
     if (form.classList.contains('simple') && field.closest('.advanced-only')) { setMode(true); syncResetButtons(); }
     field.closest('details').open = true;
     field.focus({preventScroll:true});

@@ -3,12 +3,18 @@ import {english,t} from './language.js';
 import {holeShapes} from './parameters.js';
 
 export function dividerEditor(list,read){
-  const box=document.createElement('details');
+  const box=document.createElement('section');
   box.className='dividers';
   box.dataset.trayOnly='true';
-  box.innerHTML='<summary></summary><input type="hidden" name="tray_grid"><div></div>';
+  box.innerHTML='<button type="button" aria-expanded="false" aria-controls="divider-options"></button><input type="hidden" name="tray_grid"><div id="divider-options" hidden></div>';
   list.append(box);
   const field=box.querySelector('input'),body=box.querySelector('div');
+  const toggle=box.querySelector('button');
+  toggle.onclick=()=>{
+    body.hidden=!body.hidden;
+    toggle.setAttribute('aria-expanded',String(!body.hidden));
+  };
+  body.addEventListener('input',event=>event.stopPropagation());
   let i=0,j=0,last;
   function draw(force=false){
     const v=read();
@@ -19,7 +25,7 @@ export function dividerEditor(list,read){
     const tr=(cs,en)=>english?en:cs;
     i=Math.min(i,xs.length-1);
     j=Math.min(j,ys.length-1);
-    box.querySelector('summary').textContent=tr('Přepážky','Dividers')+' · '+xs.length+' × '+ys.length;
+    toggle.textContent=tr('Přepážky','Dividers')+' · '+xs.length+' × '+ys.length;
     body.replaceChildren();
     function save(){
       field.value=s.x.length*s.y.length===1?'':JSON.stringify(s);
@@ -48,8 +54,8 @@ export function dividerEditor(list,read){
     pick(tr('Tloušťka (mm)','Thickness (mm)'),s.thickness,{'1.2':'1.2','1.6':'1.6',2:2,'2.4':'2.4',3:3},n=>{s.thickness=+n;save()});
     const map=document.createElement('div');
     map.className='tray-map';
-    map.style.gridTemplateColumns=s.x.map(w=>w+'fr').join(' ');
-    map.style.gridTemplateRows=[...s.y].reverse().map(w=>w+'fr').join(' ');
+    map.style.gridTemplateColumns=s.x.map(w=>'minmax(36px,'+w+'fr)').join(' ');
+    map.style.gridTemplateRows=[...s.y].reverse().map(w=>'minmax(36px,'+w+'fr)').join(' ');
     for(let b=ys.length-1;b>=0;b--)for(let a=0;a<xs.length;a++){
       const button=document.createElement('button');
       button.type='button';
@@ -57,7 +63,12 @@ export function dividerEditor(list,read){
       button.setAttribute('aria-pressed',a===i&&b===j);
       if(s.walls['x'+a+'_'+b]==='off')button.style.borderRightStyle='dashed';
       if(s.walls['y'+a+'_'+b]==='off')button.style.borderTopStyle='dashed';
-      button.onclick=()=>{i=a;j=b;draw(true)};
+      button.onclick=()=>{
+        i=a;
+        j=b;
+        draw(true);
+        body.querySelector('[aria-pressed=true]').focus({preventScroll:true});
+      };
       map.append(button);
     }
     const hint=document.createElement('small');

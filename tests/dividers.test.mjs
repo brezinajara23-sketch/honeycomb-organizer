@@ -10,3 +10,16 @@ test('tray segments respect shared wall overrides and proportional sizing',()=>{
   assert.equal(segments.length,3);
   assert.equal(segments.filter(s=>s[6]==='hex').length,1);
 });
+
+test('front and cross dividers leave space for the finger grip',()=>{
+  const grid={...gridSpec(defaults),x:[1,1],y:[1,5,5],height:100};
+  const v={...defaults,tray_grid:JSON.stringify(grid)};
+  const center=v.module_width/2-v.panel_thickness-v.tray_side_clearance;
+  const {segments}=dividerLayout(v);
+  for(const [vertical,start,line,len,t,h] of segments){
+    const x=vertical?line:start, y=vertical?start:line;
+    if(y<v.tray_wall+14 && x<center+v.grip_radius && x+(vertical?t:len)>center-v.grip_radius)
+      assert.ok(v.tray_bottom+h<=v.tray_height-v.grip_radius-1);
+  }
+  assert.ok(segments.some(s=>s[5]===v.tray_height-v.tray_bottom));
+});

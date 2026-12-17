@@ -21,7 +21,30 @@ export function dividerLayout(v){
   for(const [i,x] of xs.entries()) for(const [j,y] of ys.entries()){
     function add(axis,start,line,len){
       const shape=spec.walls[axis+i+'_'+j]??spec.pattern;
-      if(shape!=='off') segments.push([axis==='x',start,line,len,t,height,shape]);
+      if(shape==='off') return;
+      const vertical=axis==='x';
+      const end=start+len;
+      const radius=v.grip_radius+1;
+      const left=width/2-radius, right=width/2+radius;
+      const reach=a+Math.max(14,radius);
+      const nearGrip=vertical ? line<right && line+t>left : line<reach;
+      const low=Math.max(0,v.tray_height-v.tray_bottom-radius);
+      const from=Math.max(start,vertical?0:left);
+      const to=Math.min(end,vertical?reach:right);
+      function piece(begin,finish,h){
+        if(finish-begin>0.001 && h>0.001)
+          segments.push([vertical,begin,line,finish-begin,t,h,shape]);
+      }
+      if(!nearGrip || low>=height || to<=from){
+        piece(start,end,height);
+        return;
+      }
+      // Drop short slivers into the lowered section as well.
+      const first=from-start<t?start:from;
+      const last=end-to<t?end:to;
+      piece(start,first,height);
+      piece(first,last,low);
+      piece(last,end,height);
     }
     // Extend through shared intersections and slightly into the tray walls.
     if(i+1<xs.length) add('x',y.pos-(j?t:0.05),x.pos+x.size,y.size+(j?t:0.05)+(j+1<ys.length?t:0.05));

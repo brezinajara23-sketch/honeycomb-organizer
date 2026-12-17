@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.0.20
+
+- Lower tray dividers locally around the finger grip. Improve divider editor touch targets and focus handling.
+
 ## 0.0.19
 
 - Add integrated tray dividers with weighted rows and columns, individually removable walls, perforation patterns and reinforced floor strips.

@@ -267,3 +267,10 @@ button[data-icon] > .icon {width:1.15rem;height:1.15rem;pointer-events:none}
 .tray-map,.dividers small {grid-column:1/-1}
 .tray-map {display:grid;min-height:110px;gap:2px}
 .tray-map button {min-width:0;padding:2px;font-size:.72rem;border-radius:3px}
+.dividers {min-width:0;padding: .65rem 0 0}
+.dividers > button {width:100%;min-height:44px;text-align:left;touch-action:manipulation}
+.dividers > button::after {content:'＋';float:right}
+.dividers > button[aria-expanded=true]::after {content:'−'}
+.dividers .tray-map {overflow:auto;min-width:0;max-height:300px}
+.dividers .tray-map button {min-height:44px;touch-action:manipulation}
+.dividers label {min-width:0}
