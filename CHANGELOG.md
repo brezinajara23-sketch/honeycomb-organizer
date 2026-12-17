@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.0.22
+
+- Size tray compartments with sliders or numeric inputs in percentages, relative weights or millimetres. Remember the preferred unit.
+
 ## 0.0.21
 
 - Round the divider transitions around the finger grip with adaptive fillets up to 6 mm.

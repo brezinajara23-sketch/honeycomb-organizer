@@ -81,3 +81,24 @@ export function dividerLayout(v){
   }
   return {xs,ys,segments};
 }
+
+// A track's fraction is its weight divided by the sum of all weights.
+// Keep sibling weights stable while dragging so their ratios survive.
+export function trackControl(weights,index,available,unit){
+  const siblings=weights.filter((_,k)=>k!==index);
+  const rest=siblings.reduce((sum,w)=>sum+w,0);
+  const fraction=weights[index]/(rest+weights[index]);
+  const scale=unit==='mm'?available:100;
+  const display=f=>unit==='ratio'?rest*f/(1-f):scale*f;
+  const minFraction=3/available;
+  const maxFraction=1-minFraction*rest/Math.min(...siblings);
+  return {
+    value:display(fraction),
+    min:display(minFraction),
+    max:display(maxFraction),
+    weight(value){
+      if(unit==='ratio')return value;
+      return rest*value/(scale-value);
+    }
+  };
+}

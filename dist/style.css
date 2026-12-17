@@ -274,3 +274,8 @@ button[data-icon] > .icon {width:1.15rem;height:1.15rem;pointer-events:none}
 .dividers .tray-map {overflow:auto;min-width:0;max-height:300px}
 .dividers .tray-map button {min-height:44px;touch-action:manipulation}
 .dividers label {min-width:0}
+.track-units,.track-size {display:grid;grid-column:1/-1;align-items:center;gap:.35rem}
+.track-units {grid-template-columns:repeat(3,1fr)}
+.track-size {grid-template-columns:1fr 5.2rem 1.5rem;font-size:.82rem}
+.track-size input[type=number] {width:100%;text-align:right}
+.track-size input[type=range] {grid-column:1/-1;width:100%;height:30px;accent-color:var(--accent);touch-action:pan-y;margin:0}

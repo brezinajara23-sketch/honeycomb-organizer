@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {dividerLayout,gridSpec} from '../dist/dividers.js';
+import {dividerLayout,gridSpec,trackControl} from '../dist/dividers.js';
 import {defaults} from '../dist/parameters.js';
 test('tray segments respect shared wall overrides and proportional sizing',()=>{
   assert.equal(dividerLayout(defaults).segments.length,0);
@@ -32,4 +32,16 @@ test('grip transitions join both levels with a 6 mm radius',()=>{
   assert.equal(bend[7][0][1],low[5]);
   assert.equal(bend[7].at(-1)[1],high[5]);
   assert.ok(bend[7].length>30);
+});
+
+test('divider units round trip and preserve relative sibling sizes',()=>{
+  for(const [unit,value] of [['percent',25],['mm',30],['ratio',1]]){
+    const c=trackControl([1,1,2],0,120,unit);
+    assert.equal(c.value,value);
+    assert.equal(c.weight(value),1);
+    const newWeight=c.weight(c.max);
+    assert.ok(Math.abs(120/(newWeight+3)-3)<1e-8);
+  }
+  assert.equal(trackControl([1,1],0,120,'mm').weight(40),0.5);
+  assert.equal(trackControl([1,1],0,120,'percent').weight(75),3);
 });
