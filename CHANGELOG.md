@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.0.23
+
+- Adjust divider height from 40% to 100% in 1% steps with a live millimetre readout.
+
 ## 0.0.22
 
 - Size tray compartments with sliders or numeric inputs in percentages, relative weights or millimetres. Remember the preferred unit.

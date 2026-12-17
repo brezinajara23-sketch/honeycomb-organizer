@@ -23,7 +23,7 @@ export function dividerEditor(list,read){
   let i=0,j=0,last;
   function draw(force=false){
     const v=read();
-    const cacheKey=grid=>[english,grid,v.module_width,v.module_depth,v.panel_thickness,v.tray_wall,v.tray_side_clearance,v.tray_back_clearance].join('|');
+    const cacheKey=grid=>[english,grid,v.module_width,v.module_depth,v.panel_thickness,v.tray_wall,v.tray_height,v.tray_bottom,v.tray_side_clearance,v.tray_back_clearance].join('|');
     const key=cacheKey(v.tray_grid);
     if(!force && key===last)return;
     last=key;
@@ -57,8 +57,46 @@ export function dividerEditor(list,read){
     if(xs.length*ys.length===1)return;
     const patterns={solid:tr('Plná','Solid'),...Object.fromEntries(Object.entries(holeShapes).map(([id,[label]])=>[id,t(label)]))};
     pick(tr('Všechny stěny','All dividers'),s.pattern,patterns,value=>{s.pattern=value;s.walls={};save()});
-    pick(tr('Výška (%)','Height (%)'),s.height,{40:40,60:60,80:80,100:100},n=>{s.height=+n;save()});
     pick(tr('Tloušťka (mm)','Thickness (mm)'),s.thickness,{'1.2':'1.2','1.6':'1.6',2:2,'2.4':'2.4',3:3},n=>{s.thickness=+n;save()});
+    function addSlider(title,suffix,min,max,step,initial,apply){
+      const row=document.createElement('div');
+      row.className='track-size';
+      const label=document.createElement('span');
+      label.textContent=title;
+      const number=document.createElement('input');
+      const slider=document.createElement('input');
+      number.type='number';
+      slider.type='range';
+      for(const input of [number,slider]){
+        input.setAttribute('aria-label',title+' '+suffix);
+        Object.assign(input,{min,max,step,value:+initial.toFixed(2)});
+      }
+      function change(value){
+        const next=Math.max(min,Math.min(max,Number.isFinite(value)?value:+slider.value));
+        slider.value=next;
+        number.value=slider.value;
+        apply(+slider.value);
+        save(true);
+      }
+      slider.oninput=()=>change(slider.valueAsNumber);
+      number.onchange=()=>change(number.valueAsNumber);
+      number.onkeydown=event=>{
+        if(event.key==='Enter'){event.preventDefault();number.blur()}
+      };
+      row.append(label,number,suffix,slider);
+      body.append(row);
+      return label;
+    }
+    const heightTitle=tr('Výška přepážek','Divider height');
+    const heightLabel=addSlider(heightTitle,'%',40,100,1,s.height,value=>{
+      s.height=value;
+      showHeight();
+    });
+    function showHeight(){
+      const mm=(v.tray_height-v.tray_bottom)*s.height/100;
+      heightLabel.textContent=Number.isFinite(mm)?heightTitle+' · '+mm.toFixed(1)+' mm':heightTitle;
+    }
+    showHeight();
     const map=document.createElement('div');
     map.className='tray-map';
     for(let b=ys.length-1;b>=0;b--)for(let a=0;a<xs.length;a++){
@@ -111,35 +149,12 @@ export function dividerEditor(list,read){
       const min=Math.ceil(control.min*100-1e-8)/100;
       const max=Math.floor(control.max*100+1e-8)/100;
       if(max<min || min<=0)continue;
-      const row=document.createElement('div');
-      row.className='track-size';
       const title=axis==='x'?tr('Šířka sloupce ','Column width ')+String.fromCharCode(65+i):tr('Hloubka řady ','Row depth ')+(j+1);
-      const label=document.createElement('span');
-      label.textContent=title;
-      const number=document.createElement('input');
-      const slider=document.createElement('input');
-      number.type='number';
-      slider.type='range';
       const suffix=unit==='percent'?'%':unit==='mm'?'mm':'×';
-      for(const input of [number,slider]){
-        input.setAttribute('aria-label',title+' '+suffix);
-        Object.assign(input,{min,max,step:0.01,value:+control.value.toFixed(2)});
-      }
-      function change(value){
-        const next=Math.max(min,Math.min(max,Number.isFinite(value)?value:+slider.value));
-        slider.value=next;
-        number.value=slider.value;
-        s[axis][k]=control.weight(+slider.value);
+      addSlider(title,suffix,min,max,0.01,control.value,value=>{
+        s[axis][k]=control.weight(value);
         refreshMap();
-        save(true);
-      }
-      slider.oninput=()=>change(slider.valueAsNumber);
-      number.onchange=()=>change(number.valueAsNumber);
-      number.onkeydown=event=>{
-        if(event.key==='Enter'){event.preventDefault();number.blur()}
-      };
-      row.append(label,number,suffix,slider);
-      body.append(row);
+      });
     }
     function wall(title,id){
       pick(title,s.walls[id]??s.pattern,{off:tr('Bez stěny','Open'),...patterns},value=>{s.walls[id]=value;save()});
