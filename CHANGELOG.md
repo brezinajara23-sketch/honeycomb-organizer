@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.0.25
+
+- Choose None, Stacking pins, Sliding dovetail or Butterfly connector per cell and face selection.
+- Flag mismatched edges, offset pins and short overlaps. Include butterfly keys in assembled grid and ZIP exports.
+- Experimental tracks require standard frames and walls of at least 2.4 mm. Flat panels support None and pins. Test a pair before printing a grid.
+
 ## 0.0.24
 
 - Preview actual Flat parts laid out or assembled for a selected cell or the full grid.

@@ -25,6 +25,7 @@ module_back_solid = false;
 
 /* [Výsuvná vanička] */
 include_tray = true;
+connection = "pins";
 pin_top = true;
 pin_bottom = true;
 pin_right = false;
@@ -60,16 +61,17 @@ wall = panel_thickness;
 
 corner_width = 15;
 socket_depth = 4.6;
-include_pins = pin_top || pin_bottom || pin_right || pin_left;
-side_sockets = pin_left || pin_right;
+include_pins = connection=="pins" && (pin_top || pin_bottom || pin_right || pin_left);
+tracks = connection=="slide" || connection=="butterfly";
+side_sockets = include_pins && (pin_left || pin_right);
 // Offset the boss to leave room for the vertical socket without moving the side pin axis.
 side_block_height = pin_hole_diameter + 2 * wall;
 side_socket_inset = socket_depth + side_block_height / 2;
 side_block_clearance = socket_depth + side_block_height;
 corner_height = wall + socket_depth;
-bottom_clearance = side_sockets ? side_block_clearance : (pin_bottom ? corner_height : wall);
-top_clearance = side_sockets ? side_block_clearance : (pin_top ? corner_height : wall);
-rail_height = bottom_clearance + (include_guides ? (pin_bottom || side_sockets ? 0.3 : 1.2) : 0);
+bottom_clearance = side_sockets ? side_block_clearance : (include_pins && pin_bottom ? corner_height : wall);
+top_clearance = side_sockets ? side_block_clearance : (include_pins && pin_top ? corner_height : wall);
+rail_height = bottom_clearance + (include_guides ? ((include_pins && pin_bottom) || side_sockets ? 0.3 : 1.2) : 0);
 tray_top_clearance = 0.6;
 max_tray_height = height - top_clearance - rail_height - tray_top_clearance;
 rail_width = 9;
@@ -168,6 +170,30 @@ module back() {
             honeycomb_panel(width, height, panel_border, panel_border, module_back_solid);
 }
 
+// Local X is depth across the track, Y points out, Z follows the joint.
+// Offset side tracks so perpendicular grooves never cut through each other.
+module tongue() {
+    polygon([[-1.45,-eps],[1.45,-eps],[2.5,1.2],[-2.5,1.2]]);
+}
+module track(len,male,cut) {
+    if(!cut) {
+        translate([-4,-wall,0]) cube([8,wall,len]);
+        if(male) linear_extrude(len) tongue();
+    } else if(!male) translate([0,0,-eps]) linear_extrude(len+2*eps)
+        polygon([[-1.8,eps],[-3.1,-1.45],[3.1,-1.45],[1.8,eps]]);
+}
+module tracks_at_faces(cut=false) {
+    if(tracks) {
+        for(y=[7,depth-7]) {
+            if(pin_top) translate([0,y,height]) rotate([90,0,90]) track(width,connection=="slide",cut);
+            if(pin_bottom) translate([0,y,0]) mirror([0,0,1]) rotate([90,0,90]) track(width,false,cut);
+        }
+        for(y=[17,depth-17]) {
+            if(pin_left) translate([0,y,0]) rotate([0,0,90]) track(height,false,cut);
+            if(pin_right) translate([width,y,0]) rotate([0,0,-90]) track(height,connection=="slide",cut);
+        }
+    }
+}
 module cabinet() {
     difference() {
         union() {
@@ -177,6 +203,7 @@ module cabinet() {
             side_at(0, module_left_solid);
             side_at(width - wall, module_right_solid);
             if (!open_back) back();
+            tracks_at_faces();
 
             if (include_pins) for (x = [0, width - corner_width], y = [0, depth - corner_width]) {
                 if (pin_bottom) translate([x, y, 0])
@@ -185,7 +212,7 @@ module cabinet() {
                     cube([corner_width, corner_width, corner_height]);
             }
 
-            for (x = concat(pin_left ? [0] : [], pin_right ? [width - corner_height] : []),
+            if(side_sockets) for (x = concat(pin_left ? [0] : [], pin_right ? [width - corner_height] : []),
                  y = [0, depth - corner_width], z = [socket_depth, height - side_block_clearance])
                 translate([x, y, z])
                     cube([corner_height, corner_width, side_block_height]);
@@ -196,6 +223,7 @@ module cabinet() {
                           rail_height - wall + eps]);
         }
 
+        tracks_at_faces(true);
         if (include_pins) for (x = [corner_width / 2, width - corner_width / 2],
              y = [corner_width / 2, depth - corner_width / 2]) {
             if (pin_bottom) translate([x, y, -eps])
@@ -203,7 +231,7 @@ module cabinet() {
             if (pin_top) translate([x, y, height - socket_depth])
                 cylinder(h = socket_depth + eps, d = pin_hole_diameter, $fn = 32);
         }
-        for (y = [corner_width / 2, depth - corner_width / 2],
+        if(side_sockets) for (y = [corner_width / 2, depth - corner_width / 2],
              z = [side_socket_inset, height - side_socket_inset]) {
             if (pin_left) translate([-eps, y, z]) rotate([0, 90, 0])
                 cylinder(h = socket_depth + eps, d = pin_hole_diameter, $fn = 32);
@@ -294,6 +322,7 @@ else if (part == "box") {
     if (include_tray) tray();
 }
 else if (part == "cepy") {
+    if(connection=="butterfly") linear_extrude(20) union() { tongue(); mirror([0,1]) tongue(); }
     if (include_pins) for (x = [0, 11], y = [0, 11])
         translate([x, y, 0]) stacking_pin();
 }

@@ -1,11 +1,13 @@
 import {sideSocketInset,trayBaseHeight} from './parameters.js';
-import { joinedCorners, sideJoinedCorners } from './grid.js';
+import { connections, joinedCorners, sideJoinedCorners } from './grid.js';
 // One binary STL with separate closed shells in their assembled positions.
 // Match the back-down module rotation used in viewer.js. Trays are fully inserted.
 export function* assembledParts(entries) {
+  for(const key of connections(entries).keys) if(key.a.parts.pins) yield {kind:'pins',values:key.a.values,label:key.a.label,stl:placedKey(key.a.parts.pins,key)};
   for (const entry of entries) {
     const {x,z,values:v,parts,label}=entry;
     for (const kind of ['module','tray','pins']) {
+      if(kind==='pins' && v.connection==='butterfly') continue;
       if(!parts[kind] || (kind==='tray' && !v.include_tray)) continue;
       const data=new DataView(parts[kind]);
       const n=data.getUint32(80,true);
@@ -76,4 +78,16 @@ export function combineSTL(objects) {
     offset+=part.length;
   }
   return bytes.buffer;
+}
+
+// The printable key is upright. Rotate its long axis onto X for a deck joint.
+function placedKey(buffer,{b,side,y,start}){
+  const out=new DataView(buffer.slice(0));
+  for(let i=84;i<out.byteLength;i+=50) for(let j=0;j<48;j+=12){
+    const p=i+j, u=out.getFloat32(p,true),v=out.getFloat32(p+4,true),w=out.getFloat32(p+8,true);
+    out.setFloat32(p,(side?-v:w)+(j?(side?b.x:start):0),true);
+    out.setFloat32(p+4,u+(j?y:0),true);
+    out.setFloat32(p+8,(side?w:v)+(j?(side?start:b.z):0),true);
+  }
+  return out.buffer;
 }

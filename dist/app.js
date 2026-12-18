@@ -6,8 +6,8 @@ import {bindLanguage,english,t} from './language.js';
 import { draft } from './draft.js';
 const ranges = new Map();
 import { sections, fields, defaults, holeShapes, panelGroups, panelKeys,
-         maximumTrayHeight, hasPins, hasGuides, pinFields, pinSides, validate } from './parameters.js';
-import { changeTopology, joinedPinCount, editProperty, resizeLayout, cellSettings, commonKeys, updateCell, newGrid, gridLayout, cellLabel, MAX_GRID_SIZE } from './grid.js';
+         maximumTrayHeight, hasRails, hasPins, hasGuides, pinFields, pinSides, validate } from './parameters.js';
+import { connections, changeTopology, joinedPinCount, editProperty, resizeLayout, cellSettings, commonKeys, updateCell, newGrid, gridLayout, cellLabel, MAX_GRID_SIZE } from './grid.js';
 import { icon, fieldIcon } from './icons.js';
 import { makeSource } from './source.js';
 import { makeViewer } from './viewer.js';
@@ -42,6 +42,7 @@ const readSettings = () => ({
   ...Object.fromEntries(fields.map(([key]) => [key, form.elements[key].valueAsNumber])),
   ...Object.fromEntries(Object.keys(colorDefaults).map(key=>[key,form.elements[key].value])),
   hole_shape: form.elements.hole_shape.value,
+  connection: form.elements.connection.value,
   open_back: form.elements.open_back.checked,
   tray_grid: form.elements.tray_grid.value,
   tray_hole_shape: form.elements.tray_hole_shape.value,
@@ -130,11 +131,17 @@ for (const [index, [title, open, rows]] of sections.entries()) {
     list.append(toggle);
   }
   if (index === 3) {
+    list.insertAdjacentHTML('beforeend',`<label class="shape-picker">
+      <span class="field-label">${icon('pins')} Spojení modulů</span>
+      <select name="connection">
+        <option value="none">Bez spojů</option><option value="pins">Stohovací čepy</option>
+        <option value="slide">Posuvná rybina</option><option value="butterfly">Motýlková spojka</option>
+      </select></label><div class="field-hint" id="track-info"></div>`);
     const sides=document.createElement('details');
     sides.className='pin-sides';
     const labels=['Nahoře','Dole','Vpravo','Vlevo'];
     sides.innerHTML=`
-      <summary>${icon('pins')} <span>Stohovací čepy</span> <span id="pin-side-count"></span></summary>
+      <summary>${icon('pins')} <span>Strany spoje</span> <span id="pin-side-count"></span></summary>
       <div class="pin-side-options">
         ${pinSides.map((name,i)=>`<label><input type="checkbox" name="${name}">${labels[i]}</label>`).join('')}
         <div class="pin-side-actions">
@@ -329,6 +336,20 @@ function update(message) {
   form.elements.module_back_solid.closest('label').hidden=values.open_back;
   byId('hole-size-label').textContent = t(holeShapes[values.hole_shape]?.[1] || 'Velikost otvoru');
   for(const node of form.querySelectorAll('[data-feature]')) node.hidden=featureOff(node);
+  form.querySelector('.pin-sides').hidden=values.connection==='none';
+  const hints=[];
+  if(values.connection==='slide') hints.push(english?
+    'Top and right rails protrude 1.2 mm. Slide decks sideways and sides vertically. Mixed axes may lock during assembly.':
+    'Nahoře a vpravo vyčnívají rybiny 1,2 mm. Patra nasouvej z boku, bočnice shora. Oba směry se při montáži mohou blokovat.');
+  if(values.connection==='butterfly') hints.push(english?
+    'Insert two 20 mm keys per joint from open ends before closing the grid. Export keys separately or use grid ZIP.':
+    'Před uzavřením mřížky zasuň z volných konců dvě 20mm spojky na každý spoj. Stáhneš je samostatně nebo v ZIPu mřížky.');
+  if(hasRails(values)) hints.push(english?
+    'Prototype · Standard only. Supports may be needed on the back-down print. Test fit first.':
+    'Prototyp · pouze standardní tisk. Při tisku na zádech mohou být potřeba podpory. Nejdřív ověř vůli spoje.');
+  if(values.connection!=='none' && !hasRails(values) && !hasPins(values)) hints.push(english?'Select at least one side.':'Vyber aspoň jednu stranu.');
+  byId('track-info').textContent=hints.join(' ');
+  byId('track-info').hidden=!hints.length;
   const currentSides=pinSides.filter(key=>values[key]).length;
   byId('pin-side-count').textContent = currentSides+' / '+pinSides.length;
   for(const [id,on] of [['pins-all',true],['pins-none',false]])
@@ -349,7 +370,12 @@ function update(message) {
   for (const button of exports) {
     const kind = button.dataset.export;
     button.hidden = (['tray','cell-assembly'].includes(kind) && !values.include_tray) ||
-      (kind==='pins' && !hasPins(values));
+      (kind==='pins' && !hasPins(values) && !(hasRails(values) && values.connection==='butterfly'));
+    if(kind==='pins'){
+      const key=values.connection==='butterfly';
+      button.querySelector('span').textContent=key?(english?'Butterfly connector':'Motýlková spojka'):t('Čepy vybrané buňky');
+      button.querySelector('small').textContent=key?(english?'One 20 mm key. Print two per joint.':'Jedna 20mm spojka. Vytiskni dvě na spoj.'):t('Sada čtyř čepů pro spojení modulů nad sebou.');
+    }
     button.disabled = busy || !source || ((kind === 'grid' || kind.startsWith('panel-grid') || kind === 'assembled') ? !!gridIssue : !!issue);
   }
   byId('flat-preview').disabled=!viewer || busy || !source || !!issue || (view==='grid' && !!gridIssue);
@@ -607,19 +633,26 @@ async function exportGrid(format) {
   const layout = gridLayout(grid);
   const files = {};
   const memo = [t('Mřížka voštinového organizéru'), t('Řada 1 je nahoře. Sloupec A je vlevo. Každý STL tiskni samostatně.').replace('STL',format.toUpperCase()), ''];
-  let pins;
+  let pins, butterfly, pinValues;
   for (const cell of layout.cells) {
     progressPrefix = `${cell.label}: `;
     const parts = await ensureParts(cell.values);
     files[`${cell.label}-${english?'module':'modul'}.${format}`] = await exportPart('module',parts.module,cell.values,cell.label,format);
     if (parts.tray) files[`${cell.label}-${english?'tray':'vanicka'}.${format}`] = await exportPart('tray',parts.tray,cell.values,cell.label,format);
-    pins ??= parts.pins;
+    if(cell.values.connection==='butterfly' && parts.pins) butterfly=cell;
+    if(hasPins(cell.values) && !pins){ pins=parts.pins; pinValues=cell.values; }
     const { module_width: w, module_depth: d, module_height: h } = cell.values;
     memo.push(`${cell.label}: ${w} × ${d} × ${h} mm, ${parts.tray ? t('s vaničkou') : t('otevřená buňka')}`);
   }
+  if(butterfly){
+    const count=connections(layout.cells).keys.length;
+    const v=butterfly.values;
+    files['butterfly.'+format]=await exportPart('pins',(await ensureParts(v)).pins,v,undefined,format);
+    memo.push('',english?'Butterfly keys for internal joints: '+count:'Motýlkové spojky pro vnitřní spoje: '+count);
+  }
   const pinCount=layout.cells.reduce((sum,cell)=>sum+joinedPinCount(cell,layout.cells),0);
   if (pinCount && pins) {
-    files[`${english?'four-pins':'ctyri-cepy'}.${format}`] = await exportPart('pins',pins,layout.cells[0].values,undefined,format);
+    files[`${english?'four-pins':'ctyri-cepy'}.${format}`] = await exportPart('pins',pins,pinValues,undefined,format);
     memo.push('', english ? `Print the four-pin set ${Math.ceil(pinCount/4)}×.` : `Sadu čtyř čepů vytiskni ${Math.ceil(pinCount/4)}×.`);
   }
   files[english?'layout.txt':'rozlozeni.txt'] = strToU8(memo.join('\n') + '\n');
@@ -698,10 +731,16 @@ function warnPrintFit(layout) {
     trays.length && (english?'trays ':'vaničky ')+trays.join(', '),
     pins && (english?'pin set':'sada čepů'),
   ].filter(Boolean);
-  fit.classList.toggle('warning',parts.length>0);
+  const {conflicts,short,partial}=connections(layout.cells);
+  const notices=[];
+  if(conflicts.length) notices.push((english?'Unmatched sides or types, possible collision: ':'Nesedí strany nebo typ spoje, hrozí kolize: ')+conflicts.join(', '));
+  if(short.length) notices.push((english?'Under 20 mm, no key: ':'Pod 20 mm, bez spojky: ')+short.join(', '));
+  if(partial.length) notices.push((english?'Pin positions differ: ':'Nesedí všechny čepy: ')+partial.join(', '));
+  fit.classList.toggle('warning',parts.length>0 || notices.length>0);
   fit.textContent=parts.length
     ? (english?'Exceeds your printer’s build volume: ':'Přesahuje tiskový prostor: ')+parts.join(' · ')
     : '';
+  fit.textContent=[fit.textContent,...notices].filter(Boolean).join(' · ');
   byId('printer').classList.toggle('warning',parts.length>0);
 }
 
@@ -961,7 +1000,7 @@ async function downloadModel(key, format) {
     return download(name+'.'+format,data,mime);
   }
   const parts=await ensureParts(values);
-  const name=english?key:filenames[key].replace(/\.stl$/,'');
+  const name=key==='pins' && values.connection==='butterfly'?'butterfly':english?key:filenames[key].replace(/\.stl$/,'');
   download(name+'.'+format,await exportPart(key,parts[key],values,label,format),mime);
 }
 

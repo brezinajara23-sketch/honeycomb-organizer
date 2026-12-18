@@ -61,6 +61,7 @@ export const defaults = {
   tray_grid: '',
   open_back: false,
   include_tray: true,
+  connection: 'pins',
   pin_top: true,
   pin_bottom: true,
   pin_right: false,
@@ -72,10 +73,12 @@ export const defaults = {
 export const topClearance = 0.6;
 
 export const pinFields = new Set(['corner_width','socket_depth','pin_diameter','pin_hole_diameter','pin_length']);
-export const hasPins = v => pinSides.some(side=>v[side] ?? defaults[side]);
-export const hasTopSockets = v => v.pin_top ?? defaults.pin_top;
-export const hasBottomSockets = v => v.pin_bottom ?? defaults.pin_bottom;
-export const hasSideSockets = v => !!(v.pin_left || v.pin_right);
+export const pinMode = v => (v.connection ?? 'pins')==='pins';
+export const hasRails = v => ['slide','butterfly'].includes(v.connection) && pinSides.some(k=>v[k]);
+export const hasPins = v => pinMode(v) && pinSides.some(side=>v[side] ?? defaults[side]);
+export const hasTopSockets = v => pinMode(v) && (v.pin_top ?? defaults.pin_top);
+export const hasBottomSockets = v => pinMode(v) && (v.pin_bottom ?? defaults.pin_bottom);
+export const hasSideSockets = v => pinMode(v) && !!(v.pin_left || v.pin_right);
 export const hasGuides = v => v.include_guides !== false;
 export const sideBlockHeight = v => v.pin_hole_diameter + 2 * v.panel_thickness;
 export const sideSocketInset = v => v.socket_depth + sideBlockHeight(v) / 2;
@@ -98,6 +101,8 @@ export function maximumTrayHeight(v) {
 }
 
 export function validate(v) {
+  if(hasRails(v) && v.panel_thickness<2.4)
+    return ['panel_thickness',english?'Use at least 2.4 mm walls for grooves.':'Pro drážky nastav tloušťku panelu alespoň 2,4 mm.'];
   for (const [key, label, , min, max] of fields) {
     if ((!hasPins(v) && pinFields.has(key)) || (!hasGuides(v) && key==='rail_width')) continue;
     if (!v.include_tray && (key.startsWith('tray_') || key === 'grip_radius')) continue;

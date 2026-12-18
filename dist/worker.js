@@ -1,6 +1,6 @@
 import { makeEngine, makeSource, partNames } from './engine.js';
 
-import {hasPins} from './parameters.js';
+import {hasPins,hasRails} from './parameters.js';
 
 self.onmessage = async ({ data: { source, values, panel } }) => {
   try {
@@ -13,7 +13,7 @@ self.onmessage = async ({ data: { source, values, panel } }) => {
     const parts = {};
     for (const [key, name] of Object.entries(partNames)) {
       if (key === 'tray' && !values.include_tray) continue;
-      if (key === 'pins' && !hasPins(values)) continue;
+      if (key === 'pins' && !hasPins(values) && !(values.connection==='butterfly' && hasRails(values))) continue;
       self.postMessage({ progress: key });
       const render = await makeEngine();
       parts[key] = render(makeSource(source, values, name));

@@ -1,5 +1,5 @@
 import {colorDefaults, partColor} from './colors.js';
-import { defaults, hasBottomSockets, hasTopSockets, sideSocketInset, maximumTrayHeight, validate } from './parameters.js';
+import { defaults, pinMode, hasBottomSockets, hasTopSockets, sideSocketInset, maximumTrayHeight, validate } from './parameters.js';
 
 export const MAX_GRID_SIZE = 4;
 export const commonKeys = ['module_depth', 'corner_width', 'socket_depth', 'pin_diameter',
@@ -146,7 +146,7 @@ export function joinedCorners(cell,cells) {
 export function sideJoinedCorners(cell,cells) {
   const {x,z,values:v}=cell;
   const matches=(a,b)=>Math.abs(a-b)<1e-6;
-  const left=v.pin_left?cells.filter(c=>c.values.pin_right &&
+  const left=pinMode(v)&&v.pin_left?cells.filter(c=>pinMode(c.values)&&c.values.pin_right &&
     matches(c.x+c.values.module_width,x)):[];
   const corner=v.corner_width/2, inset=sideSocketInset(v);
   const levels=[z+inset,z+v.module_height-inset];
@@ -186,4 +186,32 @@ export function resizeLayout(grid, rows, columns, template) {
       module_width:grid.widths[column] ?? template.module_width,
       module_height:grid.heights[row] ?? template.module_height});
   }
+}
+
+// Inspect actual shared edges, including partial overlaps after a split.
+export function connections(cells) {
+  const keys=[], conflicts=[], short=[], partial=[];
+  for(const a of cells) for(const b of cells) for(const side of [false,true]){
+    const v=a.values,w=b.values;
+    if(Math.abs(side?a.x+v.module_width-b.x:a.z+v.module_height-b.z)>1e-5) continue;
+    const start=Math.max(side?a.z:a.x,side?b.z:b.x);
+    const end=Math.min(side?a.z+v.module_height:a.x+v.module_width,
+                       side?b.z+w.module_height:b.x+w.module_width);
+    if(end-start<1e-5) continue;
+    const from=v[side?'pin_right':'pin_top']?v.connection:'none';
+    const to=w[side?'pin_left':'pin_bottom']?w.connection:'none';
+    const pair=a.label+'–'+b.label;
+    if(from!==to) conflicts.push(pair);
+    else if(from==='pins'){
+      const offset=side?sideSocketInset:v=>v.corner_width/2;
+      const ends=c=>side?[c.z+offset(c.values),c.z+c.values.module_height-offset(c.values)]
+                        :[c.x+offset(c.values),c.x+c.values.module_width-offset(c.values)];
+      if(!ends(a).every(x=>ends(b).some(y=>Math.abs(x-y)<1e-5))) partial.push(pair);
+    } else if(from==='butterfly'){
+      if(end-start<20) short.push(pair);
+      else for(const y of side?[17,v.module_depth-17]:[7,v.module_depth-7])
+        keys.push({a,b,side,y,start:(start+end)/2-10});
+    }
+  }
+  return {keys,conflicts,short,partial};
 }

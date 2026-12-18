@@ -39,7 +39,7 @@ export function export3MF(parts) {
     const color=partColor(values,kind);
     if(!colors.has(color)) colors.set(color,colors.size);
     const id=objects.length+2;
-    const name=escapeXML([label,partNames[kind]].filter(Boolean).join(' – '));
+    const name=escapeXML([label,kind==='pins' && values.connection==='butterfly'?'Butterfly':partNames[kind]].filter(Boolean).join(' – '));
     objects.push(`<object id="${id}" type="model" name="${name}" pid="1" pindex="${colors.get(color)}">${meshXML(stl)}</object>`);
     items.push(`<item objectid="${id}"/>`);
   }

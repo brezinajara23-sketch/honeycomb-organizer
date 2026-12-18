@@ -1,7 +1,9 @@
+import {hasRails,pinMode} from './parameters.js';
 import {fitsBuildVolume} from './printer-fit.js';
 
 export function panelPlan(layout, base, en=false) {
   const {width:w,height:h,depth:d,cells}=layout;
+  if(cells.some(c=>hasRails(c.values))) throw Error(en?'Flat joints cross the tracks. Use standard modules or switch to pins or None.':'Drážky kolidují se spoji Flat. Použij běžné moduly nebo zvol čepy či bez spojů.');
   const starts=axis=>[...new Set(cells.map(c=>c[axis]))].sort((a,b)=>a-b);
   const x=starts('x'), y=starts('z');
   if(x.length*y.length!==cells.length || cells.some(c=>
@@ -27,7 +29,7 @@ export function panelPlan(layout, base, en=false) {
       const vertical=side==='bottom'||side==='top';
       const outside={bottom:z===0,top:Math.abs(z+v.module_height-h)<1e-5,
         left:x===0,right:Math.abs(x+v.module_width-w)<1e-5};
-      if(!outside[side] || !v['pin_'+side]) continue;
+      if(!pinMode(v) || !outside[side] || !v['pin_'+side]) continue;
       const origin=vertical?x:z, size=vertical?v.module_width:v.module_height;
       const offset=vertical?inset:sideInset;
       if(size<2*(offset+pad)+0.4 || d<2*(rearInset+pad)+0.4)

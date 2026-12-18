@@ -1,4 +1,9 @@
 const labels = {
+  "Spojení modulů":"Module connection",
+  "Bez spojů":"None",
+  "Posuvná rybina":"Sliding dovetail",
+  "Motýlková spojka":"Butterfly connector",
+  "Strany spoje":"Connection sides",
   "Zpět":"Back",
   "Náhled Flat":"Flat preview",
   "Rozložené díly":"Laid out",

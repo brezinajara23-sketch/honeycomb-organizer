@@ -18,7 +18,8 @@ export function fitsBuildVolume([x,y,z], [limitX,limitY,limitZ]) {
 export function printPartDimensions(v) {
   const parts = {
     // The case is exported on its back.
-    case: [v.module_width, v.module_height, v.module_depth],
+    case: [v.module_width+(v.connection==='slide' && v.pin_right?1.2:0),
+      v.module_height+(v.connection==='slide' && v.pin_top?1.2:0), v.module_depth],
 
   };
   if(hasPins(v)) parts.pins = [11 + v.pin_diameter, 11 + v.pin_diameter, v.pin_length];
